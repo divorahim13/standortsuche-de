@@ -1,0 +1,32 @@
+stages:
+  - verify
+  - package
+  - e2e
+
+variables:
+  NODE_ENV: test
+
+lint_and_unit:
+  stage: verify
+  image: node:22-alpine
+  script:
+    - npm ci
+    - npm run typecheck
+    - npm run lint
+    - npm run test
+
+docker_build:
+  stage: package
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -t standortsuche-de:ci .
+
+playwright_e2e:
+  stage: e2e
+  image: mcr.microsoft.com/playwright:v1.52.0-noble
+  script:
+    - npm ci
+    - npm run build
+    - npm run test:e2e
