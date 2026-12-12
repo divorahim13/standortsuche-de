@@ -1094,18 +1094,18 @@ export function StandortWorkspace({
           {/* Column 3 (hidden when mapExpanded): spans 2 cols neatly on md tablet, 1 col on xl desktop */}
           {!mapExpanded && (
             <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-1">
-              {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Blender 5.3 Rendered Contour Wave */}
-              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#0A2858] via-[#082047] to-[#061635] p-4 pb-11 text-white shadow-sm md:pb-12 xl:pb-11">
+              {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Nano Banana Pro Contour Wave */}
+              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#0A2858] via-[#082047] to-[#061635] p-4 pb-12 text-white shadow-sm md:pb-14 xl:pb-12">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-10 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_18%,black_100%)] md:h-11 xl:h-10"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[115px] origin-bottom scale-y-[0.58] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_28%,black_100%)] md:h-[140px] xl:h-[115px]"
                 >
                   <Image
-                    src="/images/network-wave-blender.png"
+                    src="/images/network-wave-nanobanana.jpg"
                     alt=""
                     fill
                     sizes="(max-width: 1280px) 100vw, 420px"
-                    className="object-cover object-top mix-blend-screen opacity-95"
+                    className="object-cover object-bottom mix-blend-screen opacity-95"
                   />
                 </div>
 
