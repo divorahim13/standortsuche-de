@@ -359,7 +359,7 @@ export function FrankfurtMap({
           )}
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-[#E2E8F0] bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-[#334155] shadow-sm backdrop-blur">
+        <div className="pointer-events-auto flex max-w-[calc(100%-92px)] flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl border border-[#E2E8F0] bg-white/95 px-2.5 py-1 text-[10px] font-medium text-[#334155] shadow-sm backdrop-blur sm:max-w-none sm:rounded-full sm:px-3.5 sm:py-1.5 sm:text-[11px]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
             {t.categoryNames.Depot}
@@ -416,11 +416,11 @@ export function FrankfurtMap({
         </button>
       </div>
 
-      {/* Compact Floating Route Pill (offset right of zoom buttons so zero overlap) */}
+      {/* Compact Floating Route Pill (never overlaps zoom on left or layers on right) */}
       {selectedLoc && (
         <div
           data-testid="selected-location-card"
-          className="absolute bottom-3 left-14 z-10 hidden max-w-[235px] rounded-xl border border-[#E2E8F0] bg-white/95 px-3 py-2 shadow-md backdrop-blur sm:block"
+          className="absolute bottom-3 left-13 right-13 z-10 rounded-xl border border-[#E2E8F0] bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur sm:left-14 sm:right-auto sm:max-w-[235px] sm:px-3 sm:py-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs font-semibold text-[#0F172A]">

@@ -176,6 +176,15 @@ export function ApiInspectorDrawer({
                   <li key={bullet}>• {bullet}</li>
                 ))}
               </ul>
+              <p className="mt-3 border-t border-[#F1F5F9] pt-2.5 text-xs text-[#475569]">
+                <strong className="text-[#0F172A]">Support &amp; Audit-Berichte:</strong>{" "}
+                <a
+                  href="mailto:divo732@gmail.com?subject=StandortSuche.DE%20Support"
+                  className="font-medium text-[#2563EB] underline"
+                >
+                  divo732@gmail.com
+                </a>
+              </p>
             </div>
           </div>
         ) : (

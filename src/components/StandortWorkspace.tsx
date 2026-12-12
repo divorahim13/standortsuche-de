@@ -545,6 +545,12 @@ export function StandortWorkspace({
               >
                 {t.legalPrivacy}
               </Link>
+              <a
+                href="mailto:divo732@gmail.com?subject=StandortSuche.DE%20Hilfe%20%26%20Support"
+                className="rounded-lg bg-[#2563EB]/40 px-3 py-1.5 text-xs text-white"
+              >
+                {t.navHelp}: divo732@gmail.com
+              </a>
             </div>
           </div>
         )}
@@ -691,13 +697,13 @@ export function StandortWorkspace({
         </div>
       </header>
 
-      {/* Main Map-First 3-Column Bento Dashboard (Map dominates center width & height!) */}
-      <main className="flex-1 p-4 lg:p-5">
+      {/* Main Map-First Responsive Grid (2-col on md tablet, 3-col on xl desktop, 1-col on mobile) */}
+      <main className="flex-1 p-3 sm:p-4 lg:p-5">
         <div
           className={`grid grid-cols-1 gap-4 ${
             mapExpanded
-              ? "xl:grid-cols-[276px_minmax(0,1fr)]"
-              : "xl:grid-cols-[276px_minmax(0,1fr)_320px]"
+              ? "md:grid-cols-[265px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)]"
+              : "md:grid-cols-[265px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)_320px]"
           }`}
         >
           {/* Column 1: Standortsuche + Ihre Standortübersicht Sparklines */}
@@ -1047,8 +1053,8 @@ export function StandortWorkspace({
               )}
             </section>
 
-            {/* E-MOBILITY INFRASTRUKTUR Daylight EV Banner directly under the Hero Map */}
-            <section className="relative flex min-h-[144px] items-center overflow-hidden rounded-2xl bg-[#071A38] text-white shadow-sm">
+            {/* E-MOBILITY INFRASTRUKTUR Daylight EV Banner (non-overlapping responsive layout) */}
+            <section className="relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-2xl bg-[#071A38] text-white shadow-sm sm:min-h-[148px] sm:flex-row sm:items-center">
               <Image
                 src="/images/ev-charging-banner.jpg"
                 alt={t.evBannerTitle}
@@ -1058,9 +1064,9 @@ export function StandortWorkspace({
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#061835] via-[#0A254E]/90 via-45% to-transparent"
+                className="absolute inset-0 bg-gradient-to-b from-[#061835]/95 via-[#0A254E]/88 to-[#061835]/40 sm:bg-gradient-to-r sm:from-[#061835] sm:via-[#0A254E]/90 sm:via-45% sm:to-transparent"
               />
-              <div className="relative z-10 max-w-[58%] p-5">
+              <div className="relative z-10 max-w-full p-4 pb-14 sm:max-w-[60%] sm:p-5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#93C5FD]">
                   {t.evBannerEyebrow}
                 </span>
@@ -1085,9 +1091,9 @@ export function StandortWorkspace({
             </section>
           </div>
 
-          {/* Column 3 (hidden when mapExpanded): Netzwerk-Übersicht (with Nano Banana 3D KPI Icons!) + Aktuelle Standorte + Schnellzugriff */}
+          {/* Column 3 (hidden when mapExpanded): spans 2 cols neatly on md tablet, 1 col on xl desktop */}
           {!mapExpanded && (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-1">
               {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Non-Overlapping Luminous Ribbon Wave */}
               <section className="relative overflow-hidden rounded-2xl bg-[#09234B] p-4 pb-8 text-white shadow-sm">
                 <svg
@@ -1406,7 +1412,13 @@ export function StandortWorkspace({
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B]">
                   <span className="whitespace-nowrap">© 2026 devdivo.my.id</span>
-                  <div className="flex items-center gap-2.5 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center gap-2.5 whitespace-nowrap">
+                    <a
+                      href="mailto:divo732@gmail.com?subject=StandortSuche.DE%20Support"
+                      className="font-medium text-[#2563EB] hover:underline"
+                    >
+                      Support
+                    </a>
                     <Link href="/impressum" className="hover:text-[#0F172A] hover:underline">
                       {t.legalImpressum}
                     </Link>

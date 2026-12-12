@@ -38,7 +38,13 @@ export default function ImpressumPage() {
           {t.impressum.introSuffix}
         </p>
         <p>
-          <strong>{t.impressum.contactLabel}:</strong> divorahim13@gmail.com
+          <strong>{t.impressum.contactLabel} &amp; Hilfecenter:</strong>{" "}
+          <a
+            href="mailto:divo732@gmail.com?subject=StandortSuche.DE%20Support%20%2F%20Bericht"
+            className="font-medium text-[#2563EB] underline"
+          >
+            divo732@gmail.com
+          </a>
         </p>
         <p>
           <strong>{t.impressum.opsLabel}:</strong> {t.impressum.opsBody}

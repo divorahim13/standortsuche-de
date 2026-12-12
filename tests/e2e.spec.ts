@@ -77,9 +77,25 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
       0,
     );
 
-    // Open SQL · Audit · API drawer and check Audit Log tab
+    // Expand & restore map size toggle
+    await page.getByRole("button", { name: "Expand map" }).click();
+    await expect(page.getByRole("button", { name: "Restore map size" })).toBeVisible();
+    await page.getByRole("button", { name: "Restore map size" }).click();
+
+    // Test Liste / Karte view toggle
+    await page.getByRole("button", { name: "Liste", exact: true }).click();
+    await expect(page.getByText(/Treffer im Umkreis/i).first()).toBeVisible();
+    await page.getByRole("button", { name: "Karte", exact: true }).click();
+
+    // Open CSV Import modal and confirm Zod preview parses sample rows
+    await page.getByRole("button", { name: /CSV Import/i }).first().click();
+    await expect(page.getByText(/gültige Zeilen/i)).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: /Abbrechen/i }).last().click();
+
+    // Open SQL · Audit · API drawer, confirm support email divo732@gmail.com & Audit Log tab
     await page.getByRole("button", { name: /SQL · Audit · API/i }).click();
     await expect(page.getByText(/ST_DWithin/i).first()).toBeVisible();
+    await expect(page.getByText("divo732@gmail.com")).toBeVisible();
     await page.getByRole("dialog").getByRole("button", { name: /Audit-Log/i }).click();
     await expect(page.getByTestId("audit-log-list").getByText(/Bornheim City-Depot E2E/i).first()).toBeVisible();
     await page.screenshot({
@@ -116,11 +132,25 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     expect(dsRes.status()).toBe(200);
     const apiRes = await page.request.get("/api/openapi");
     expect(apiRes.status()).toBe(200);
+    await page.goto("/impressum", { waitUntil: "networkidle" });
+    await expect(page.getByText("divo732@gmail.com")).toBeVisible();
 
     expect(errors).toEqual([]);
   });
 
-  test("mobile responsive layout loads cleanly without horizontal overflow", async ({ page }) => {
+  test("tablet and mobile responsive layouts load cleanly without overflow", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForTimeout(800);
+    const tabletOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2,
+    );
+    expect(tabletOverflow).toBe(false);
+    await page.screenshot({
+      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/qa_768_after.png",
+      fullPage: true,
+    });
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
@@ -131,6 +161,10 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     expect(overflow).toBe(false);
     await page.screenshot({
       path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_mobile.png",
+    });
+    await page.screenshot({
+      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/qa_390_after.png",
+      fullPage: true,
     });
   });
 });
