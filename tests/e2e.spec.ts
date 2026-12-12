@@ -91,7 +91,8 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     await page.getByRole("button", { name: "ID", exact: true }).click();
     await expect(page.getByRole("button", { name: /Tambah Lokasi/i })).toBeVisible();
     await expect(page.getByText(/Lokasi dalam Radius/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pengisian EV", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Pengisian EV/i }).first()).toBeVisible();
+    await expect(page.locator('[data-location-pin="true"][data-category="Ladepunkt"]').first()).toBeAttached();
     await page.screenshot({
       path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_id.png",
     });

@@ -88,6 +88,35 @@ export interface DictionarySchema {
   legalImpressum: string;
   legalPrivacy: string;
   legalBackBtn: string;
+  navSectionExplore: string;
+  navSectionPlatform: string;
+  navDashboard: string;
+  navSql: string;
+  navAudit: string;
+  heroBadge: string;
+  heroHeadline: string;
+  heroSubline: string;
+  regionBadge: string;
+  regionSubtitle: string;
+  filterCardTitle: string;
+  statusFilterLabel: string;
+  statusAll: string;
+  catSubDepot: string;
+  catSubLadepunkt: string;
+  catSubKundencenter: string;
+  networkOverviewTitle: string;
+  networkActiveSuffix: string;
+  kpiDepots: string;
+  kpiChargers: string;
+  kpiCenters: string;
+  quickAccessTitle: string;
+  quickRouteTitle: string;
+  quickCsvTitle: string;
+  quickGeoJsonTitle: string;
+  quickSystemTitle: string;
+  selectedSitePanelTitle: string;
+  sqlPreviewPanelTitle: string;
+  openInspectorBtn: string;
   impressum: {
     title: string;
     introPrefix: string;
@@ -213,6 +242,36 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     legalImpressum: "Impressum",
     legalPrivacy: "Datenschutz (DSGVO)",
     legalBackBtn: "← Zurück zu StandortSuche DE",
+    navSectionExplore: "Geodaten & Netz",
+    navSectionPlatform: "System & Compliance",
+    navDashboard: "Dashboard & Suche",
+    navSql: "PostGIS SQL & API",
+    navAudit: "Änderungs-Audit",
+    heroBadge: "Geospatial Intelligence Platform · eu-central-1",
+    heroHeadline: "StandortSuche.DE",
+    heroSubline:
+      "Echtzeit-Standortanalyse für Logistik-Depots, E-Mobility-Ladehubs & Service-Netzwerke im Raum Frankfurt.",
+    regionBadge: "Frankfurt am Main",
+    regionSubtitle: "Metropolregion Rhein-Main",
+    filterCardTitle: "Standortsuche & Filter",
+    statusFilterLabel: "Betriebsstatus",
+    statusAll: "Alle Status",
+    catSubDepot: "Logistik",
+    catSubLadepunkt: "E-Mobility",
+    catSubKundencenter: "Service",
+    networkOverviewTitle: "Netzwerk-Übersicht",
+    networkActiveSuffix: "aktiv im Radius",
+    kpiDepots: "Depots",
+    kpiChargers: "Ladepunkte",
+    kpiCenters: "Service-Hubs",
+    quickAccessTitle: "Schnellzugriff",
+    quickRouteTitle: "OSRM Route",
+    quickCsvTitle: "CSV Import",
+    quickGeoJsonTitle: "GeoJSON Export",
+    quickSystemTitle: "SQL · OpenAPI",
+    selectedSitePanelTitle: "Ausgewählter Standort & OSRM-Route",
+    sqlPreviewPanelTitle: "Aktive PostGIS-Abfrage (EPSG:4326)",
+    openInspectorBtn: "Inspektor öffnen",
     impressum: {
       title: "Impressum & Projektkennzeichnung",
       introPrefix:
@@ -342,6 +401,36 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     legalImpressum: "Legal Notice",
     legalPrivacy: "Privacy (GDPR)",
     legalBackBtn: "← Back to StandortSuche DE",
+    navSectionExplore: "Geodata & Network",
+    navSectionPlatform: "Platform & Compliance",
+    navDashboard: "Dashboard & Search",
+    navSql: "PostGIS SQL & API",
+    navAudit: "Audit Trail",
+    heroBadge: "Geospatial Intelligence Platform · eu-central-1",
+    heroHeadline: "StandortSuche.DE",
+    heroSubline:
+      "Real-time spatial intelligence for logistics depots, EV charging hubs & B2B service networks across Frankfurt.",
+    regionBadge: "Frankfurt am Main",
+    regionSubtitle: "Rhein-Main Metro Area",
+    filterCardTitle: "Spatial Search & Filters",
+    statusFilterLabel: "Operational Status",
+    statusAll: "All Statuses",
+    catSubDepot: "Logistics",
+    catSubLadepunkt: "E-Mobility",
+    catSubKundencenter: "Service",
+    networkOverviewTitle: "Network Overview",
+    networkActiveSuffix: "active in radius",
+    kpiDepots: "Depots",
+    kpiChargers: "EV Chargers",
+    kpiCenters: "Service Hubs",
+    quickAccessTitle: "Quick Actions",
+    quickRouteTitle: "OSRM Route",
+    quickCsvTitle: "CSV Import",
+    quickGeoJsonTitle: "GeoJSON Export",
+    quickSystemTitle: "SQL · OpenAPI",
+    selectedSitePanelTitle: "Selected Site & OSRM Route",
+    sqlPreviewPanelTitle: "Live PostGIS Query (EPSG:4326)",
+    openInspectorBtn: "Open Inspector",
     impressum: {
       title: "Legal Notice & Project Attribution",
       introPrefix: "is a production-grade reference and portfolio platform built by",
@@ -470,6 +559,36 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     legalImpressum: "Profil & Legal",
     legalPrivacy: "Privasi (GDPR)",
     legalBackBtn: "← Kembali ke StandortSuche DE",
+    navSectionExplore: "Geodata & Jaringan",
+    navSectionPlatform: "Sistem & Kepatuhan",
+    navDashboard: "Dasbor & Pencarian",
+    navSql: "SQL PostGIS & API",
+    navAudit: "Log Audit",
+    heroBadge: "Platform Geospasial · eu-central-1 Frankfurt",
+    heroHeadline: "StandortSuche.DE",
+    heroSubline:
+      "Analisis spasial real-time untuk depot logistik, stasiun pengisian EV & pusat layanan di wilayah Frankfurt.",
+    regionBadge: "Frankfurt am Main",
+    regionSubtitle: "Wilayah Metro Rhein-Main",
+    filterCardTitle: "Pencarian Lokasi & Filter",
+    statusFilterLabel: "Status Operasional",
+    statusAll: "Semua Status",
+    catSubDepot: "Logistik",
+    catSubLadepunkt: "E-Mobility",
+    catSubKundencenter: "Layanan",
+    networkOverviewTitle: "Ringkasan Jaringan",
+    networkActiveSuffix: "aktif di radius",
+    kpiDepots: "Depot",
+    kpiChargers: "Charger EV",
+    kpiCenters: "Pusat Layanan",
+    quickAccessTitle: "Akses Cepat",
+    quickRouteTitle: "Rute OSRM",
+    quickCsvTitle: "Impor CSV",
+    quickGeoJsonTitle: "Ekspor GeoJSON",
+    quickSystemTitle: "SQL · OpenAPI",
+    selectedSitePanelTitle: "Lokasi Terpilih & Rute OSRM",
+    sqlPreviewPanelTitle: "Kueri PostGIS Aktif (EPSG:4326)",
+    openInspectorBtn: "Buka Inspektor",
     impressum: {
       title: "Profil Proyek & Pemberitahuan Legal (Impressum)",
       introPrefix: "adalah platform referensi & portofolio setara produksi yang dibangun oleh",

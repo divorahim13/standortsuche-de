@@ -7,6 +7,7 @@ import { DICTIONARY } from "@/i18n/dictionaries";
 
 interface ApiInspectorDrawerProps {
   open: boolean;
+  initialTab?: "sql" | "audit";
   lang: Lang;
   mode: "supabase-postgis" | "local-geo-fallback";
   latencyMs: number;
@@ -16,6 +17,7 @@ interface ApiInspectorDrawerProps {
 
 export function ApiInspectorDrawer({
   open,
+  initialTab = "sql",
   lang,
   mode,
   latencyMs,
@@ -23,7 +25,13 @@ export function ApiInspectorDrawer({
   onClose,
 }: ApiInspectorDrawerProps) {
   const t = DICTIONARY[lang];
-  const [tab, setTab] = useState<"sql" | "audit">("sql");
+  const [tab, setTab] = useState<"sql" | "audit">(initialTab);
+
+  useEffect(() => {
+    if (open) {
+      setTab(initialTab);
+    }
+  }, [open, initialTab]);
   const [openApiJson, setOpenApiJson] = useState<string>("");
   const [auditLogs, setAuditLogs] = useState<GeoAuditLogEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
