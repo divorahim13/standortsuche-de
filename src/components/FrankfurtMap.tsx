@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import { Car, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { Car, Layers, LocateFixed, Minus, Navigation, Plus } from "lucide-react";
 import {
   buildRadiusPolygonGeoJson,
   formatDistanceLabel,
@@ -22,6 +22,7 @@ interface FrankfurtMapProps {
   onMapClickCenter: (lat: number, lng: number) => void;
   onSelectLocation: (loc: GeoLocationItem) => void;
   onRouteUpdate?: (est: RouteEstimate | null) => void;
+  onOpenLayers?: () => void;
 }
 
 const POSITRON_VECTOR_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -55,6 +56,7 @@ export function FrankfurtMap({
   onMapClickCenter,
   onSelectLocation,
   onRouteUpdate,
+  onOpenLayers,
 }: FrankfurtMapProps) {
   const t = DICTIONARY[lang];
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -165,7 +167,7 @@ export function FrankfurtMap({
         const dot = document.createElement("div");
         dot.setAttribute("data-testid", "map-center-pin");
         dot.className =
-          "h-5 w-5 rounded-full border-2 border-white bg-[#2563EB] shadow-md ring-4 ring-[#2563EB]/25";
+          "h-5 w-5 rounded-full border-[2.5px] border-white bg-[#2563EB] shadow-md ring-8 ring-[#2563EB]/20";
         centerMarkerRef.current = new maplibregl.Marker({ element: dot, anchor: "center" })
           .setLngLat([centerLng, centerLat])
           .addTo(map);
@@ -312,87 +314,47 @@ export function FrankfurtMap({
         </div>
       )}
 
-      {/* Top Floating Coordinate + Legend Row */}
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white/95 px-2.5 py-1.5 shadow-sm backdrop-blur">
-          <Crosshair className="h-3.5 w-3.5 text-[#2563EB]" />
-          <span className="font-mono-tabular text-[11px] font-medium text-[#0F172A]">
-            {centerLat.toFixed(4)}° N, {centerLng.toFixed(4)}° E
-          </span>
-          <span className="h-3 w-px bg-[#E2E8F0]" />
-          <span className="font-mono-tabular text-[11px] font-semibold text-[#2563EB]">
-            r = {formatDistanceLabel(radiusMeters)}
-          </span>
-        </div>
+      {/* Top Floating Nav Button + Category Legend Pill */}
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
+        <button
+          type="button"
+          aria-label={t.resetViewLabel}
+          onClick={() => {
+            onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
+            mapRef.current?.flyTo({
+              center: [FRANKFURT_CENTER.lng, FRANKFURT_CENTER.lat],
+              zoom: 11.4,
+              duration: 450,
+            });
+          }}
+          className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white/95 text-[#2563EB] shadow-sm backdrop-blur transition hover:bg-white"
+        >
+          <Navigation className="h-4 w-4" />
+        </button>
 
-        <div className="pointer-events-auto flex flex-col items-end gap-1.5">
-          <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-[#334155] shadow-sm backdrop-blur">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
-              {t.categoryNames.Depot}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
-              {t.categoryNames.Ladepunkt}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" />
-              {t.categoryNames.Kundencenter}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
-              {t.legendMaint}
-            </span>
-          </div>
-
-          <div className="hidden rounded-lg border border-[#E2E8F0] bg-white/90 px-2.5 py-1 text-[11px] text-[#475569] shadow-xs backdrop-blur xl:block">
-            {t.clickMapGuide}
-          </div>
+        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-[#E2E8F0] bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-[#334155] shadow-sm backdrop-blur">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+            {t.categoryNames.Depot}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
+            {t.categoryNames.Ladepunkt}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" />
+            {t.categoryNames.Kundencenter}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+            {t.legendMaint}
+          </span>
         </div>
       </div>
 
-      {/* Selected Location Floating Card */}
-      {selectedLoc && (
-        <div
-          data-testid="selected-location-card"
-          className="absolute bottom-3 left-3 z-10 max-w-[260px] rounded-xl border border-[#E2E8F0] bg-white/95 p-3 shadow-md backdrop-blur sm:max-w-xs"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2563EB]">
-                {t.categoryNames[selectedLoc.category]}
-              </span>
-              <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">
-                {selectedLoc.name}
-              </h3>
-            </div>
-            <span className="font-mono-tabular shrink-0 rounded-md bg-[#F1F5F9] px-2 py-0.5 text-xs font-semibold text-[#0F172A]">
-              {formatDistanceLabel(selectedLoc.distanceMeters)}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-[#64748B]">{selectedLoc.address}</p>
-          {routeEst && (
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#334155] ring-1 ring-[#E2E8F0]">
-              <Car className="h-3 w-3 text-[#2563EB]" />
-              <span className="font-mono-tabular">
-                ~{routeEst.durationMinutes} {t.routeMinSuffix} · {formatDistanceLabel(routeEst.distanceMeters)}
-              </span>
-              <span className="text-[10px] text-[#64748B]">
-                ({routeEst.source === "osrm-driving" ? t.routeSourceOsrm : t.routeSourceEstimated})
-              </span>
-            </div>
-          )}
-          {selectedLoc.notes && (
-            <p className="mt-1.5 border-t border-[#F1F5F9] pt-1.5 text-[11px] text-[#475569]">
-              {selectedLoc.notes}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Map Zoom Controls */}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-col items-end gap-2">
-        <div className="flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm">
+      {/* Bottom-Left Zoom Controls (matches mockup geometry) */}
+      <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-2">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm">
           <button
             type="button"
             aria-label={t.zoomInLabel}
@@ -405,26 +367,70 @@ export function FrankfurtMap({
             type="button"
             aria-label={t.zoomOutLabel}
             onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
-            className="flex h-8 w-8 items-center justify-center border-b border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]"
+            className="flex h-8 w-8 items-center justify-center text-[#334155] hover:bg-[#F8FAFC]"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            aria-label={t.resetViewLabel}
-            onClick={() => {
-              onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
-              mapRef.current?.flyTo({
-                center: [FRANKFURT_CENTER.lng, FRANKFURT_CENTER.lat],
-                zoom: 11.4,
-                duration: 450,
-              });
-            }}
-            className="flex h-8 w-8 items-center justify-center text-[#334155] hover:bg-[#F8FAFC]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
         </div>
+        <button
+          type="button"
+          aria-label={t.resetViewLabel}
+          onClick={() => {
+            onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
+            mapRef.current?.flyTo({
+              center: [FRANKFURT_CENTER.lng, FRANKFURT_CENTER.lat],
+              zoom: 11.4,
+              duration: 450,
+            });
+          }}
+          className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#334155] shadow-sm hover:bg-[#F8FAFC]"
+        >
+          <LocateFixed className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {/* Compact Floating Route Pill (offset right of zoom buttons so zero overlap) */}
+      {selectedLoc && (
+        <div
+          data-testid="selected-location-card"
+          className="absolute bottom-3 left-14 z-10 hidden max-w-[235px] rounded-xl border border-[#E2E8F0] bg-white/95 px-3 py-2 shadow-md backdrop-blur sm:block"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-semibold text-[#0F172A]">
+              {selectedLoc.name}
+            </span>
+            <span className="font-mono-tabular shrink-0 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
+              {formatDistanceLabel(selectedLoc.distanceMeters)}
+            </span>
+          </div>
+          {routeEst && (
+            <div className="mt-1 flex items-center gap-1.5 text-[10px] font-medium text-[#475569]">
+              <Car className="h-3 w-3 shrink-0 text-[#2563EB]" />
+              <span className="font-mono-tabular">
+                ~{routeEst.durationMinutes} {t.routeMinSuffix} · {formatDistanceLabel(routeEst.distanceMeters)} (OSRM)
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bottom-Right Metric Scale Pill + Layers Button */}
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-2">
+        <div className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white/95 px-2.5 py-1.5 text-[10px] font-medium text-[#475569] shadow-sm backdrop-blur sm:flex">
+          <div className="flex items-center gap-1.5 font-mono-tabular">
+            <span>0</span>
+            <span className="h-1.5 w-10 border-b border-l border-r border-[#475569]" />
+            <span>{formatDistanceLabel(radiusMeters)}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label={t.apiDrawerBtn}
+          onClick={() => onOpenLayers?.()}
+          className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#334155] shadow-sm hover:bg-[#F8FAFC]"
+        >
+          <Layers className="h-3.5 w-3.5" />
+        </button>
       </div>
     </div>
   );

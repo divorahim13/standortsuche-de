@@ -117,6 +117,32 @@ export interface DictionarySchema {
   selectedSitePanelTitle: string;
   sqlPreviewPanelTitle: string;
   openInspectorBtn: string;
+  brandTagline: string;
+  navAnalyses: string;
+  navReports: string;
+  navSettings: string;
+  navHelp: string;
+  sidebarCardHeadline: string;
+  learnMoreBtn: string;
+  heroGreeting: string;
+  viewMapTab: string;
+  viewListTab: string;
+  radiusSelectLabel: string;
+  filterAndStatusLabel: string;
+  moreFiltersBtn: string;
+  findLocationsBtn: string;
+  exportCsvBtn: string;
+  detailsBtn: string;
+  showAllBtn: string;
+  overviewBottomTitle: string;
+  evBannerEyebrow: string;
+  evBannerTitle: string;
+  evBannerDesc: string;
+  allToolsBtn: string;
+  quickRouteFullTitle: string;
+  quickCsvFullTitle: string;
+  quickGeoJsonFullTitle: string;
+  quickSystemFullTitle: string;
   impressum: {
     title: string;
     introPrefix: string;
@@ -272,6 +298,33 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     selectedSitePanelTitle: "Ausgewählter Standort & OSRM-Route",
     sqlPreviewPanelTitle: "Aktive PostGIS-Abfrage (EPSG:4326)",
     openInspectorBtn: "Inspektor öffnen",
+    brandTagline: "Find. Connect. Optimize.",
+    navAnalyses: "Analysen",
+    navReports: "Berichte",
+    navSettings: "Einstellungen",
+    navHelp: "Hilfe & Support",
+    sidebarCardHeadline: "Effiziente Standortlösungen für eine vernetzte Zukunft.",
+    learnMoreBtn: "Mehr erfahren",
+    heroGreeting: "Willkommen bei StandortSuche.DE",
+    viewMapTab: "Karte",
+    viewListTab: "Liste",
+    radiusSelectLabel: "Umkreis wählen",
+    filterAndStatusLabel: "Filter & Status",
+    moreFiltersBtn: "Weitere Filter",
+    findLocationsBtn: "Standorte finden",
+    exportCsvBtn: "Daten exportieren (CSV / GeoJSON)",
+    detailsBtn: "Details",
+    showAllBtn: "Alle anzeigen",
+    overviewBottomTitle: "Ihre Standortübersicht",
+    evBannerEyebrow: "E-MOBILITY INFRASTRUKTUR",
+    evBannerTitle: "Ladeinfrastruktur intelligent verwalten",
+    evBannerDesc:
+      "Finden Sie verfügbare Ladepunkte in Ihrer Region und planen Sie Ihre Routen effizient.",
+    allToolsBtn: "Alle Tools",
+    quickRouteFullTitle: "Routenplanung (OSRM)",
+    quickCsvFullTitle: "CSV Import / Export",
+    quickGeoJsonFullTitle: "GeoJSON Download",
+    quickSystemFullTitle: "System-Status",
     impressum: {
       title: "Impressum & Projektkennzeichnung",
       introPrefix:
@@ -431,6 +484,33 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     selectedSitePanelTitle: "Selected Site & OSRM Route",
     sqlPreviewPanelTitle: "Live PostGIS Query (EPSG:4326)",
     openInspectorBtn: "Open Inspector",
+    brandTagline: "Find. Connect. Optimize.",
+    navAnalyses: "Analytics",
+    navReports: "Reports",
+    navSettings: "Settings",
+    navHelp: "Help & Support",
+    sidebarCardHeadline: "Efficient location solutions for a connected future.",
+    learnMoreBtn: "Learn more",
+    heroGreeting: "Welcome to StandortSuche.DE",
+    viewMapTab: "Map",
+    viewListTab: "List",
+    radiusSelectLabel: "Select radius",
+    filterAndStatusLabel: "Filter & Status",
+    moreFiltersBtn: "More filters",
+    findLocationsBtn: "Find locations",
+    exportCsvBtn: "Export data (CSV / GeoJSON)",
+    detailsBtn: "Details",
+    showAllBtn: "Show all",
+    overviewBottomTitle: "Your Location Overview",
+    evBannerEyebrow: "E-MOBILITY INFRASTRUCTURE",
+    evBannerTitle: "Manage charging infrastructure smartly",
+    evBannerDesc:
+      "Find available EV charging points in your region and plan routes efficiently.",
+    allToolsBtn: "All Tools",
+    quickRouteFullTitle: "Route Planning (OSRM)",
+    quickCsvFullTitle: "CSV Import / Export",
+    quickGeoJsonFullTitle: "GeoJSON Download",
+    quickSystemFullTitle: "System Status",
     impressum: {
       title: "Legal Notice & Project Attribution",
       introPrefix: "is a production-grade reference and portfolio platform built by",
@@ -589,6 +669,33 @@ export const DICTIONARY: Record<Lang, DictionarySchema> = {
     selectedSitePanelTitle: "Lokasi Terpilih & Rute OSRM",
     sqlPreviewPanelTitle: "Kueri PostGIS Aktif (EPSG:4326)",
     openInspectorBtn: "Buka Inspektor",
+    brandTagline: "Find. Connect. Optimize.",
+    navAnalyses: "Analitik SQL",
+    navReports: "Laporan & Audit",
+    navSettings: "Pengaturan Admin",
+    navHelp: "Bantuan & Legal",
+    sidebarCardHeadline: "Solusi pemetaan lokasi efisien untuk jaringan modern.",
+    learnMoreBtn: "Pelajari lebih lanjut",
+    heroGreeting: "Selamat Datang di StandortSuche.DE",
+    viewMapTab: "Peta",
+    viewListTab: "Daftar",
+    radiusSelectLabel: "Pilih radius",
+    filterAndStatusLabel: "Filter & Status",
+    moreFiltersBtn: "Filter lanjutan",
+    findLocationsBtn: "Cari lokasi",
+    exportCsvBtn: "Ekspor data (CSV / GeoJSON)",
+    detailsBtn: "Detail",
+    showAllBtn: "Lihat semua",
+    overviewBottomTitle: "Ringkasan Lokasi Anda",
+    evBannerEyebrow: "INFRASTRUKTUR E-MOBILITY",
+    evBannerTitle: "Kelola jaringan pengisian EV secara cerdas",
+    evBannerDesc:
+      "Temukan titik pengisian daya tersedia di wilayah Anda dan rencanakan rute secara efisien.",
+    allToolsBtn: "Semua Alat",
+    quickRouteFullTitle: "Perencanaan Rute (OSRM)",
+    quickCsvFullTitle: "Impor / Ekspor CSV",
+    quickGeoJsonFullTitle: "Unduh GeoJSON",
+    quickSystemFullTitle: "Status Sistem",
     impressum: {
       title: "Profil Proyek & Pemberitahuan Legal (Impressum)",
       introPrefix: "adalah platform referensi & portofolio setara produksi yang dibangun oleh",

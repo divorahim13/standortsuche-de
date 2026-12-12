@@ -4,15 +4,19 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowRight,
+  BarChart3,
+  Bell,
   Building2,
-  Car,
+  ChevronDown,
   ChevronRight,
-  Code2,
-  Database,
+  Compass,
+  Crosshair,
   Download,
   FileSpreadsheet,
-  History,
-  LayoutDashboard,
+  FileText,
+  HelpCircle,
+  Home,
   Lock,
   LogOut,
   MapPin,
@@ -20,7 +24,7 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ShieldCheck,
+  Settings,
   SlidersHorizontal,
   Trash2,
   Truck,
@@ -57,29 +61,36 @@ const CATEGORY_TILES: readonly {
   key: GeoCategory;
   icon: typeof Truck;
   activeCls: string;
-  badgeCls: string;
-  dotCls: string;
+  sparkStroke: string;
+  sparkFill: string;
+  sparkPath: string;
 }[] = [
   {
     key: "Depot",
     icon: Truck,
-    activeCls: "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] ring-1 ring-[#2563EB]/20",
-    badgeCls: "bg-[#DBEAFE] text-[#1D4ED8]",
-    dotCls: "bg-[#2563EB]",
+    activeCls:
+      "border-[#93C5FD] bg-[#DCEBFF] text-[#1E3A8A] shadow-xs ring-1 ring-[#60A5FA]/50",
+    sparkStroke: "#3B82F6",
+    sparkFill: "rgba(59,130,246,0.14)",
+    sparkPath: "M0,22 C16,20 26,11 40,14 C54,17 64,6 80,10 C92,13 102,18 116,12",
   },
   {
     key: "Ladepunkt",
     icon: Zap,
-    activeCls: "border-[#059669] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#059669]/20",
-    badgeCls: "bg-[#D1FAE5] text-[#047857]",
-    dotCls: "bg-[#059669]",
+    activeCls:
+      "border-[#6EE7B7] bg-[#DCFCE7] text-[#065F46] shadow-xs ring-1 ring-[#34D399]/50",
+    sparkStroke: "#10B981",
+    sparkFill: "rgba(16,185,129,0.14)",
+    sparkPath: "M0,24 C18,22 30,15 44,12 C60,9 72,16 86,8 C98,4 106,9 116,6",
   },
   {
     key: "Kundencenter",
     icon: Building2,
-    activeCls: "border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9] ring-1 ring-[#7C3AED]/20",
-    badgeCls: "bg-[#EDE9FE] text-[#6D28D9]",
-    dotCls: "bg-[#7C3AED]",
+    activeCls:
+      "border-[#C4B5FD] bg-[#EDE9FE] text-[#4C1D95] shadow-xs ring-1 ring-[#A78BFA]/50",
+    sparkStroke: "#8B5CF6",
+    sparkFill: "rgba(139,92,246,0.14)",
+    sparkPath: "M0,20 C16,14 28,20 42,16 C56,12 70,19 84,11 C96,6 106,10 116,13",
   },
 ];
 
@@ -87,6 +98,12 @@ const CATEGORY_THUMBNAIL: Record<GeoCategory, string> = {
   Depot: "/images/cat-depot.jpg",
   Ladepunkt: "/images/cat-ladepunkt.jpg",
   Kundencenter: "/images/cat-kundencenter.jpg",
+};
+
+const LANG_LABEL: Record<"de" | "en" | "id", string> = {
+  de: "Deutsch",
+  en: "English",
+  id: "Indonesia",
 };
 
 export function StandortWorkspace({
@@ -104,6 +121,8 @@ export function StandortWorkspace({
     initialData.query.category,
   );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Alle");
+  const [viewMode, setViewMode] = useState<"map" | "list">("map");
+  const [showMoreControls, setShowMoreControls] = useState(false);
 
   const [locations, setLocations] = useState<GeoLocationItem[]>(
     initialData.locations,
@@ -179,14 +198,14 @@ export function StandortWorkspace({
     let depots = 0;
     let chargers = 0;
     let centers = 0;
-    let activeTotal = 0;
+    let maint = 0;
     for (const loc of locations) {
       if (loc.category === "Depot") depots += 1;
       else if (loc.category === "Ladepunkt") chargers += 1;
       else if (loc.category === "Kundencenter") centers += 1;
-      if (loc.status === "Aktiv") activeTotal += 1;
+      if (loc.status === "Wartung") maint += 1;
     }
-    return { depots, chargers, centers, activeTotal };
+    return { depots, chargers, centers, maint };
   }, [locations]);
 
   const activeDistrict = useMemo(() => {
@@ -199,12 +218,6 @@ export function StandortWorkspace({
     );
   }, [centerLat, centerLng]);
 
-  const selectedLocation = useMemo(
-    () => visibleLocations.find((item) => item.id === selectedId) ?? null,
-    [visibleLocations, selectedId],
-  );
-
-  // Live address autocomplete (Photon OSM / local Frankfurt index)
   useEffect(() => {
     const q = searchInput.trim();
     if (q.length < 2) {
@@ -284,36 +297,22 @@ export function StandortWorkspace({
   };
 
   const exportUrl = `/api/locations/export?lat=${centerLat}&lng=${centerLng}&radiusMeters=${radiusMeters}&category=${encodeURIComponent(category)}`;
+  const radiusPercent = ((radiusMeters - 1000) / (15000 - 1000)) * 100;
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#091A34] via-[#0D2345] to-[#08172E] px-3.5 py-4 text-white">
+    <div className="relative flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#071A38] via-[#0B2247] to-[#081933] px-3.5 py-4 text-white">
       <div>
-        {/* Brand Lockup */}
-        <div className="flex items-center justify-between gap-2 px-1.5 pb-5">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between gap-2 px-1.5 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] shadow-md shadow-[#2563EB]/30">
-              <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <circle
-                  cx="16"
-                  cy="16"
-                  r="10"
-                  stroke="#BFDBFE"
-                  strokeWidth="2.2"
-                  strokeDasharray="3 2"
-                />
-                <circle cx="16" cy="16" r="4.5" fill="#10B981" />
-              </svg>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] shadow-lg shadow-[#2563EB]/30">
+              <MapPin className="h-5 w-5 text-white" />
             </div>
             <div>
-              <p className="text-sm font-bold tracking-tight text-white">StandortSuche.DE</p>
-              <a
-                href="https://www.devdivo.my.id"
-                target="_blank"
-                rel="noreferrer"
-                className="text-[10px] font-medium text-[#93C5FD] hover:text-white"
-              >
-                by devdivo.my.id
-              </a>
+              <p className="text-sm font-bold leading-tight tracking-tight text-white">
+                StandortSuche.DE
+              </p>
+              <p className="text-[10px] text-[#93C5FD]">{t.brandTagline}</p>
             </div>
           </div>
           <button
@@ -326,26 +325,24 @@ export function StandortWorkspace({
           </button>
         </div>
 
-        {/* Navigation Section 1: Network & Categories */}
-        <p className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-          {t.navSectionExplore}
-        </p>
+        {/* Nav Section 1 */}
         <nav className="space-y-1">
           <button
             type="button"
             onClick={() => {
               setCategory("Alle");
               setStatusFilter("Alle");
+              setViewMode("map");
               setMobileNavOpen(false);
             }}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
               category === "Alle" && statusFilter === "Alle"
-                ? "bg-[#2563EB] text-white shadow-sm"
+                ? "bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white shadow-md shadow-[#1D4ED8]/30"
                 : "text-[#CBD5E1] hover:bg-white/8 hover:text-white"
             }`}
           >
-            <LayoutDashboard className="h-4 w-4 shrink-0" />
-            <span>{t.navDashboard}</span>
+            <Home className="h-4 w-4 shrink-0" />
+            <span>Dashboard</span>
           </button>
 
           {CATEGORY_TILES.map(({ key, icon: Icon }) => {
@@ -370,13 +367,13 @@ export function StandortWorkspace({
                     : "text-[#CBD5E1] hover:bg-white/8 hover:text-white"
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-3">
                   <Icon className="h-4 w-4 shrink-0 text-[#93C5FD]" />
                   <span>
                     <span className="block text-xs font-medium leading-tight">
                       {t.categoryNames[key]}
                     </span>
-                    <span className="block text-[10px] text-[#94A3B8]">{subtitle}</span>
+                    <span className="block text-[10px] text-[#94A3B8]">({subtitle})</span>
                   </span>
                 </span>
                 {active && <ChevronRight className="h-3.5 w-3.5 text-[#93C5FD]" />}
@@ -385,102 +382,118 @@ export function StandortWorkspace({
           })}
         </nav>
 
-        {/* Navigation Section 2: Platform, SQL & Audit */}
-        <p className="mt-6 px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-          {t.navSectionPlatform}
-        </p>
+        <div className="my-3 border-t border-white/10" />
+
+        {/* Nav Section 2 (Matches Analysen / Berichte / Einstellungen / Hilfe & Support) */}
         <nav className="space-y-1">
           <button
             type="button"
             onClick={() => openInspectorOn("sql")}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
           >
-            <Database className="h-4 w-4 shrink-0 text-[#60A5FA]" />
-            <span>{t.navSql}</span>
+            <BarChart3 className="h-4 w-4 shrink-0 text-[#93C5FD]" />
+            <span>{t.navAnalyses}</span>
           </button>
           <button
             type="button"
             onClick={() => openInspectorOn("audit")}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
           >
-            <History className="h-4 w-4 shrink-0 text-[#34D399]" />
-            <span>{t.navAudit}</span>
+            <FileText className="h-4 w-4 shrink-0 text-[#93C5FD]" />
+            <span>{t.navReports}</span>
           </button>
-          {session.authenticated ? (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-[#6EE7B7] transition hover:bg-white/8"
-            >
-              <span className="flex items-center gap-2.5">
-                <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>{t.adminActiveLabel}</span>
-              </span>
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setAuthModalOpen(true);
-                setMobileNavOpen(false);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
-            >
-              <Lock className="h-4 w-4 shrink-0 text-[#93C5FD]" />
-              <span>{t.adminLoginBtn}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => requireAdmin("add")}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
+          >
+            <Settings className="h-4 w-4 shrink-0 text-[#93C5FD]" />
+            <span>{t.navSettings}</span>
+          </button>
+          <Link
+            href="/impressum"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#CBD5E1] transition hover:bg-white/8 hover:text-white"
+          >
+            <HelpCircle className="h-4 w-4 shrink-0 text-[#93C5FD]" />
+            <span>{t.navHelp}</span>
+          </Link>
         </nav>
       </div>
 
-      {/* Live Infrastructure Health & Legal Footer inside Sidebar (replaces fake marketing banner) */}
-      <div className="space-y-3 border-t border-white/10 pt-3">
-        <div
-          data-testid="db-mode-badge"
-          className="rounded-xl border border-white/10 bg-white/5 p-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  mode === "supabase-postgis" ? "bg-[#10B981]" : "bg-[#60A5FA]"
-                }`}
-              />
-              {mode === "supabase-postgis" ? t.modePostgis : t.modeFallback}
-            </span>
-            <span className="font-mono-tabular text-[10px] text-[#93C5FD]">
-              {latencyMs}ms
-            </span>
+      {/* Bottom Promo Truck Card & Language Selector (Exact Mockup Structure) */}
+      <div className="mt-4 space-y-3">
+        <div className="overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-[#0E2B57] to-[#081C3B] shadow-lg">
+          <div className="relative h-24 w-full overflow-hidden">
+            <Image
+              src="/images/sidebar-truck.jpg"
+              alt={t.categoryNames.Depot}
+              fill
+              sizes="220px"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B2247] via-transparent to-transparent" />
           </div>
-          <p className="mt-1 text-[10px] text-[#94A3B8]">
-            PostgreSQL + PostGIS · eu-central-1
-          </p>
+          <div className="p-3 pt-1.5">
+            <p className="text-[11px] font-medium leading-snug text-[#E2E8F0]">
+              {t.sidebarCardHeadline}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("Depot");
+                setCenterLat(50.0379);
+                setCenterLng(8.5622);
+                setMobileNavOpen(false);
+              }}
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#1D63DC] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#2563EB]"
+            >
+              <span>{t.learnMoreBtn}</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-1 text-[10px] text-[#94A3B8]">
-          <Link href="/impressum" className="hover:text-white hover:underline">
-            {t.legalImpressum}
-          </Link>
-          <Link href="/datenschutz" className="hover:text-white hover:underline">
-            {t.legalPrivacy}
-          </Link>
+        {/* Bottom Flag / Language Picker + Copyright */}
+        <div className="flex items-center justify-between gap-2 px-1 pt-1">
+          <div className="relative flex items-center gap-2 text-xs text-[#E2E8F0]">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#1E3A8A] text-[9px] font-bold uppercase text-white ring-1 ring-white/25">
+              {lang}
+            </span>
+            <select
+              aria-label="Sidebar language selector"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as "de" | "en" | "id")}
+              className="cursor-pointer bg-transparent pr-3 text-xs font-medium text-white outline-none [&>option]:bg-[#0B2247]"
+            >
+              <option value="de">{LANG_LABEL.de}</option>
+              <option value="en">{LANG_LABEL.en}</option>
+              <option value="id">{LANG_LABEL.id}</option>
+            </select>
+          </div>
+          <a
+            href="https://www.devdivo.my.id"
+            target="_blank"
+            rel="noreferrer"
+            className="text-[10px] text-[#93C5FD] hover:text-white hover:underline"
+          >
+            devdivo.my.id
+          </a>
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F1F5F9] text-[#0F172A]">
-      {/* Fixed Enterprise Navigation Rail (Desktop lg+) */}
-      <aside className="hidden w-[228px] shrink-0 lg:block xl:w-[240px]">
+    <div className="flex min-h-screen bg-[#EAF1F9] text-[#0F172A]">
+      {/* Fixed Left Deep-Navy Sidebar (Desktop lg+) */}
+      <aside className="hidden w-[224px] shrink-0 lg:block xl:w-[234px]">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-64 max-w-[80vw] shadow-2xl">{sidebarContent}</div>
+          <div className="w-64 max-w-[82vw] shadow-2xl">{sidebarContent}</div>
           <button
             type="button"
             aria-label={t.cancelBtn}
@@ -490,597 +503,665 @@ export function StandortWorkspace({
         </div>
       )}
 
-      {/* Right Main Enterprise Content Canvas */}
+      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Utility Header with Live OSM Address Search, Language & Admin */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] bg-white/95 px-4 py-2.5 backdrop-blur lg:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation"
-              className="rounded-lg border border-[#E2E8F0] p-2 text-[#334155] hover:bg-[#F8FAFC] lg:hidden"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
+        {/* Unified Panoramic Blue-Sky Frankfurt Skyline Top Area (Matches Mockup Header) */}
+        <header className="relative border-b border-[#CBD5E1]/70 bg-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-90"
+            style={{ backgroundImage: "url('/images/frankfurt-skyline-hero.jpg')" }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EFF5FC]/95 via-[#EFF5FC]/70 to-[#0F172A]/25"
+          />
 
-            <div className="relative w-full max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#94A3B8]" />
-              <input
-                id="address-geocode-input"
-                aria-label={t.addressSearchLabel}
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t.addressSearchPlaceholder}
-                className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-2 pl-8.5 pr-8 text-xs text-[#0F172A] outline-none transition focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-[#2563EB]/15"
-              />
-              {searchingAddr && (
-                <RefreshCw className="absolute right-3 top-2.5 h-3.5 w-3.5 animate-spin text-[#2563EB]" />
-              )}
-
-              {suggestions.length > 0 && (
-                <ul
-                  data-testid="geocode-suggestions"
-                  className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-xl"
-                >
-                  {suggestions.map((s, idx) => (
-                    <li key={`${s.label}-${idx}`}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCenterLat(s.lat);
-                          setCenterLng(s.lng);
-                          setSearchInput(s.label);
-                          setSuggestions([]);
-                        }}
-                        className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-[#F8FAFC]"
-                      >
-                        <div>
-                          <div className="text-xs font-semibold text-[#0F172A]">{s.label}</div>
-                          <div className="text-[11px] text-[#64748B]">{s.subtitle}</div>
-                        </div>
-                        <span className="shrink-0 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[9px] font-medium text-[#2563EB]">
-                          {s.source === "photon-osm" ? t.geocodeSourceOsm : t.geocodeSourceIndex}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {session.authenticated ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
-                <span className="hidden sm:inline">{t.adminActiveLabel}</span>
+          <div className="relative px-4 pb-5 pt-3 lg:px-6">
+            {/* Upper Floating Search Bar + Bell + Avatar + Language Switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 lg:hidden">
                 <button
                   type="button"
-                  onClick={() => void handleLogout()}
-                  aria-label={t.logoutBtn}
-                  className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"
+                  onClick={() => setMobileNavOpen(true)}
+                  aria-label="Open navigation"
+                  className="rounded-xl border border-white/80 bg-white/90 p-2 text-[#0F172A] shadow-xs backdrop-blur"
                 >
-                  <LogOut className="h-3 w-3" />
+                  <Menu className="h-4 w-4" />
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
-              >
-                <Lock className="h-3.5 w-3.5 text-[#2563EB]" />
-                <span className="hidden sm:inline">{t.adminLoginBtn}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => openInspectorOn("sql")}
-              className="hidden items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] sm:inline-flex"
-            >
-              <Code2 className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span>{t.apiDrawerBtn}</span>
-            </button>
-
-            <LanguageSwitcher lang={lang} onChange={setLang} />
-          </div>
-        </header>
-
-        {/* Compact Skyline Context Header */}
-        <section className="relative overflow-hidden border-b border-[#E2E8F0] bg-white">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-full bg-cover bg-right opacity-25 md:w-2/3 md:opacity-45"
-            style={{ backgroundImage: "url('/images/frankfurt-skyline.jpg')" }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/25"
-          />
-
-          <div className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-4 lg:px-6">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1D4ED8]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                {t.heroBadge}
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-                <h1 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
-                  StandortSuche DE
-                </h1>
-                <span className="text-xs font-medium text-[#64748B]">
-                  <span className="hidden sm:inline">· </span>
-                  {t.appSubtitle}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-[#475569]">{t.heroSubline}</p>
-            </div>
-
-            {/* Interactive Frankfurt District Selector Pill */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setDistrictMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2.5 rounded-xl border border-[#CBD5E1] bg-[#0F172A]/90 px-3.5 py-2 text-left text-white shadow-sm backdrop-blur transition hover:bg-[#0F172A]"
-              >
-                <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" />
-                <span>
-                  <span className="block text-xs font-semibold leading-tight">
-                    {activeDistrict ? activeDistrict.label : t.regionBadge}
-                  </span>
-                  <span className="block text-[10px] text-[#CBD5E1]">
-                    {activeDistrict ? activeDistrict.subtitle : t.regionSubtitle}
-                  </span>
-                </span>
-                <ChevronRight className="h-3.5 w-3.5 rotate-90 text-[#94A3B8]" />
-              </button>
-
-              {districtMenuOpen && (
-                <div className="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl">
-                  <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-                    {t.districtLabel}
-                  </p>
-                  {DISTRICT_PRESETS.map((preset) => {
-                    const isActive =
-                      Math.abs(preset.lat - centerLat) < 0.002 &&
-                      Math.abs(preset.lng - centerLng) < 0.002;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setCenterLat(preset.lat);
-                          setCenterLng(preset.lng);
-                          setDistrictMenuOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                          isActive
-                            ? "bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
-                            : "text-[#334155] hover:bg-[#F8FAFC]"
-                        }`}
-                      >
-                        <span>{preset.label}</span>
-                        <span className="text-[10px] text-[#94A3B8]">{preset.subtitle}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Main 3-Column Bento Spatial Workspace */}
-        <main className="grid flex-1 grid-cols-1 gap-4 p-4 lg:p-5 xl:grid-cols-[290px_minmax(0,1fr)_325px]">
-          {/* Column 1: Search Controls, 3-Tile Category Picker, Radius & Actions */}
-          <section className="flex flex-col gap-4">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between gap-2 pb-3">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-[#2563EB]" />
-                  <h2 className="text-sm font-semibold text-[#0F172A]">
-                    {t.filterCardTitle}
-                  </h2>
-                </div>
-                {category !== "Alle" && (
-                  <button
-                    type="button"
-                    onClick={() => setCategory("Alle")}
-                    className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#475569] hover:bg-[#E2E8F0]"
-                  >
-                    {t.categoryNames.Alle}
-                  </button>
-                )}
+                <span className="text-sm font-bold text-[#0F172A]">StandortSuche.DE</span>
               </div>
 
-              {/* 3-Tile Visual Category Switcher */}
-              <div className="grid grid-cols-3 gap-2">
-                {CATEGORY_TILES.map(({ key, icon: Icon, activeCls }) => {
-                  const isActive = category === key;
-                  const subtitle =
-                    key === "Depot"
-                      ? t.catSubDepot
-                      : key === "Ladepunkt"
-                        ? t.catSubLadepunkt
-                        : t.catSubKundencenter;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setCategory((prev) => (prev === key ? "Alle" : key))}
-                      aria-pressed={isActive}
-                      className={`flex flex-col items-center rounded-xl border p-2.5 text-center transition ${
-                        isActive
-                          ? activeCls
-                          : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="mt-1.5 text-[11px] font-semibold leading-tight">
-                        {t.categoryNames[key]}
-                      </span>
-                      <span className="mt-0.5 text-[9px] opacity-75">{subtitle}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Quick District Pills */}
-              <div className="mt-4">
-                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                  {t.districtLabel}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {DISTRICT_PRESETS.slice(0, 4).map((preset) => {
-                    const isActive =
-                      Math.abs(preset.lat - centerLat) < 0.002 &&
-                      Math.abs(preset.lng - centerLng) < 0.002;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setCenterLat(preset.lat);
-                          setCenterLng(preset.lng);
-                        }}
-                        className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
-                          isActive
-                            ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
-                            : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* PostGIS ST_DWithin Radius Slider */}
-              <div className="mt-4">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label
-                    htmlFor="radius-slider"
-                    className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]"
-                  >
-                    {t.radiusLabel}
-                  </label>
-                  <span
-                    data-testid="radius-readout"
-                    className="font-mono-tabular rounded-md bg-[#2563EB] px-2 py-0.5 text-[11px] font-semibold text-white"
-                  >
-                    {formatDistanceLabel(radiusMeters)}
-                  </span>
-                </div>
+              {/* Centered/Right-Offset Pill Address Search matching mockup */}
+              <div className="relative mx-auto w-full max-w-md lg:ml-auto lg:mr-6">
+                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[#64748B]" />
                 <input
-                  id="radius-slider"
-                  type="range"
-                  min={1000}
-                  max={15000}
-                  step={500}
-                  value={radiusMeters}
-                  onChange={(e) => setRadiusMeters(Number(e.target.value))}
-                  className="h-1.5 w-full cursor-pointer accent-[#2563EB]"
+                  id="address-geocode-input"
+                  aria-label={t.addressSearchLabel}
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={t.addressSearchPlaceholder}
+                  className="w-full rounded-full border border-white/90 bg-white/92 py-2 pl-10 pr-9 text-xs text-[#0F172A] shadow-sm backdrop-blur outline-none transition focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-[#2563EB]/20"
                 />
-                <div className="font-mono-tabular mt-1 flex justify-between text-[10px] text-[#94A3B8]">
-                  <span>1 km</span>
-                  <span>5 km</span>
-                  <span>10 km</span>
-                  <span>15 km</span>
-                </div>
-              </div>
-
-              {/* Operational Status Filter */}
-              <div className="mt-4">
-                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                  {t.statusFilterLabel}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(["Alle", "Aktiv", "Wartung"] as const).map((st) => {
-                    const active = statusFilter === st;
-                    return (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setStatusFilter(st)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                          active
-                            ? "border-[#0F172A] bg-[#0F172A] text-white"
-                            : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
-                        }`}
-                      >
-                        {st === "Aktiv" && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        )}
-                        {st === "Wartung" && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-                        )}
-                        <span>{st === "Alle" ? t.statusAll : t.statusNames[st]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Primary Write & Export Actions */}
-              <div className="mt-5 space-y-2 border-t border-[#F1F5F9] pt-4">
-                <button
-                  type="button"
-                  onClick={() => requireAdmin("add")}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>{t.addBtn}</span>
-                </button>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => requireAdmin("csv")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
-                  >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-[#2563EB]" />
-                    <span>{t.csvImportBtn}</span>
-                  </button>
-                  <a
-                    href={exportUrl}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
-                  >
-                    <Download className="h-3.5 w-3.5 text-[#475569]" />
-                    <span>{t.exportGeoJson}</span>
-                  </a>
-                </div>
-                <p className="text-[11px] leading-snug text-[#64748B]">{t.pickMapHint}</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Column 2: Dominant Interactive Map Stage + Engineering Telemetry Panel */}
-          <section className="flex min-w-0 flex-col gap-4">
-            <div className="h-[460px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs lg:h-[520px] xl:h-[560px]">
-              <FrankfurtMap
-                lang={lang}
-                centerLat={centerLat}
-                centerLng={centerLng}
-                radiusMeters={radiusMeters}
-                locations={visibleLocations}
-                selectedId={selectedId}
-                focusSelectedSeq={focusSelectedSeq}
-                onMapClickCenter={(lat, lng) => {
-                  setCenterLat(lat);
-                  setCenterLng(lng);
-                }}
-                onSelectLocation={(loc) => setSelectedId(loc.id)}
-                onRouteUpdate={setSelectedRouteEst}
-              />
-            </div>
-
-            {/* Functional Below-Map Bar (Replaces marketing banner per Point #2) */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                    {t.selectedSitePanelTitle}
-                  </span>
-                  {selectedLocation && (
-                    <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
-                        selectedLocation.status === "Aktiv"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {t.statusNames[selectedLocation.status]}
-                    </span>
-                  )}
-                </div>
-
-                {selectedLocation ? (
-                  <div className="mt-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-[#0F172A]">
-                          {selectedLocation.name}
-                        </p>
-                        <p className="text-xs text-[#64748B]">{selectedLocation.address}</p>
-                      </div>
-                      <span className="font-mono-tabular shrink-0 rounded-md bg-[#F1F5F9] px-2 py-0.5 text-xs font-semibold text-[#0F172A]">
-                        {formatDistanceLabel(selectedLocation.distanceMeters)}
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#334155]">
-                      {selectedRouteEst && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#EFF6FF] px-2 py-1 font-medium text-[#1D4ED8]">
-                          <Car className="h-3 w-3" />
-                          <span className="font-mono-tabular">
-                            ~{selectedRouteEst.durationMinutes} {t.routeMinSuffix} ·{" "}
-                            {formatDistanceLabel(selectedRouteEst.distanceMeters)}
-                          </span>
-                        </span>
-                      )}
-                      <span className="font-mono-tabular text-[10px] text-[#64748B]">
-                        {selectedLocation.lat.toFixed(4)}° N, {selectedLocation.lng.toFixed(4)}° E
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-xs text-[#64748B]">{t.noResults}</p>
+                {searchingAddr && (
+                  <RefreshCw className="absolute right-3.5 top-2.5 h-4 w-4 animate-spin text-[#2563EB]" />
                 )}
-              </div>
 
-              <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                    {t.sqlPreviewPanelTitle}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openInspectorOn("sql")}
-                    className="text-[11px] font-semibold text-[#2563EB] hover:underline"
+                {suggestions.length > 0 && (
+                  <ul
+                    data-testid="geocode-suggestions"
+                    className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl"
                   >
-                    {t.openInspectorBtn} →
-                  </button>
-                </div>
-                <pre className="clean-scroll mt-2 max-h-20 overflow-x-auto rounded-xl bg-[#0F172A] p-2.5 font-mono-tabular text-[10px] leading-relaxed text-[#E2E8F0]">
-                  <code>{executedSql}</code>
-                </pre>
-              </div>
-            </div>
-          </section>
-
-          {/* Column 3: Single Network KPI Card + Locations List + Quick Actions */}
-          <section className="flex flex-col gap-4">
-            {/* Single Dark-Navy Live Network KPI Card */}
-            <div className="rounded-2xl bg-gradient-to-br from-[#0F2747] via-[#13325C] to-[#0B1D36] p-4 text-white shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#BFDBFE]">
-                  {t.networkOverviewTitle}
-                </h2>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-[#6EE7B7]">
-                  {kpiCounts.activeTotal} {t.networkActiveSuffix}
-                </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <div className="rounded-xl bg-white/8 p-2.5 text-center">
-                  <Truck className="mx-auto h-3.5 w-3.5 text-[#60A5FA]" />
-                  <p className="font-mono-tabular mt-1 text-lg font-bold leading-none">
-                    {kpiCounts.depots}
-                  </p>
-                  <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiDepots}</p>
-                </div>
-                <div className="rounded-xl bg-white/8 p-2.5 text-center">
-                  <Zap className="mx-auto h-3.5 w-3.5 text-[#34D399]" />
-                  <p className="font-mono-tabular mt-1 text-lg font-bold leading-none">
-                    {kpiCounts.chargers}
-                  </p>
-                  <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiChargers}</p>
-                </div>
-                <div className="rounded-xl bg-white/8 p-2.5 text-center">
-                  <Building2 className="mx-auto h-3.5 w-3.5 text-[#C4B5FD]" />
-                  <p className="font-mono-tabular mt-1 text-lg font-bold leading-none">
-                    {kpiCounts.centers}
-                  </p>
-                  <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiCenters}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Aktuelle Standorte List with Category Photos */}
-            <div className="flex flex-1 flex-col rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                  {t.resultsHeading} ({visibleLocations.length})
-                </h2>
-                {loading && <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#2563EB]" />}
-              </div>
-
-              {visibleLocations.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center">
-                  <p className="text-xs text-[#475569]">{t.noResults}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRadiusMeters(12000);
-                      setStatusFilter("Alle");
-                    }}
-                    className="mt-2.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#2563EB] hover:bg-[#EFF6FF]"
-                  >
-                    {t.emptyRadiusAction}
-                  </button>
-                </div>
-              ) : (
-                <ul
-                  data-testid="locations-list"
-                  className="clean-scroll max-h-[340px] space-y-2.5 overflow-y-auto pr-1"
-                >
-                  {visibleLocations.map((loc) => {
-                    const selected = loc.id === selectedId;
-                    const tileMeta = CATEGORY_TILES.find((c) => c.key === loc.category);
-                    return (
-                      <li
-                        key={loc.id}
-                        className={`rounded-xl border p-2.5 transition ${
-                          selected
-                            ? "border-[#2563EB] bg-[#EFF6FF]/45 ring-1 ring-[#2563EB]/20"
-                            : "border-[#E2E8F0] bg-white hover:border-[#CBD5E1]"
-                        }`}
-                      >
+                    {suggestions.map((s, idx) => (
+                      <li key={`${s.label}-${idx}`}>
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedId(loc.id);
-                            setFocusSelectedSeq((n) => n + 1);
+                            setCenterLat(s.lat);
+                            setCenterLng(s.lng);
+                            setSearchInput(s.label);
+                            setSuggestions([]);
                           }}
-                          className="flex w-full items-start gap-2.5 text-left"
+                          className="flex w-full items-start justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-[#F8FAFC]"
                         >
-                          <Image
-                            src={CATEGORY_THUMBNAIL[loc.category]}
-                            alt={t.categoryNames[loc.category]}
-                            width={44}
-                            height={44}
-                            className="h-11 w-11 shrink-0 rounded-lg border border-[#E2E8F0] object-cover"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="truncate text-xs font-semibold text-[#0F172A]">
-                                {loc.name}
+                          <div>
+                            <div className="text-xs font-semibold text-[#0F172A]">{s.label}</div>
+                            <div className="text-[11px] text-[#64748B]">{s.subtitle}</div>
+                          </div>
+                          <span className="shrink-0 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[9px] font-medium text-[#2563EB]">
+                            {s.source === "photon-osm" ? t.geocodeSourceOsm : t.geocodeSourceIndex}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Right Utility Group: Notification Bell, Avatar/Admin Button, Language Switcher */}
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher lang={lang} onChange={setLang} />
+
+                <button
+                  type="button"
+                  onClick={() => openInspectorOn("audit")}
+                  aria-label={t.auditTab}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#0F172A] shadow-xs backdrop-blur transition hover:bg-white"
+                >
+                  <Bell className="h-4 w-4" />
+                  <span className="font-mono-tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[9px] font-bold text-white">
+                    {kpiCounts.maint}
+                  </span>
+                </button>
+
+                {session.authenticated ? (
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 py-1 pl-1 pr-2.5 shadow-xs backdrop-blur">
+                    <Image
+                      src="/images/admin-avatar.jpg"
+                      alt={t.adminActiveLabel}
+                      width={28}
+                      height={28}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                    <span className="hidden text-[11px] font-semibold text-emerald-700 sm:inline">
+                      {t.adminActiveLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      aria-label={t.logoutBtn}
+                      className="rounded-full p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                    >
+                      <LogOut className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    aria-label={t.adminLoginBtn}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/85 bg-white/92 py-1 pl-1 pr-2.5 text-xs font-medium text-[#0F172A] shadow-xs backdrop-blur hover:bg-white"
+                  >
+                    <Image
+                      src="/images/admin-avatar.jpg"
+                      alt={t.adminLoginBtn}
+                      width={28}
+                      height={28}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                    <Lock className="h-3 w-3 text-[#2563EB]" />
+                    <ChevronDown className="h-3 w-3 text-[#64748B]" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Hero Greeting Row inside Skyline (Exact Mockup Typography & Region Pill) */}
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#334155]">
+                  <span className="rounded-full bg-white/80 px-2.5 py-0.5 font-semibold text-[#1E3A8A] shadow-2xs backdrop-blur">
+                    {t.heroBadge}
+                  </span>
+                  <span
+                    data-testid="db-mode-badge"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] backdrop-blur"
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        mode === "supabase-postgis" ? "bg-[#059669]" : "bg-[#2563EB]"
+                      }`}
+                    />
+                    <span>{mode === "supabase-postgis" ? t.modePostgis : t.modeFallback}</span>
+                    <span className="font-mono-tabular text-[#64748B]">{latencyMs}ms</span>
+                  </span>
+                </div>
+
+                <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0B1D36] sm:text-3xl">
+                  {t.heroGreeting}
+                </h1>
+                <p className="mt-0.5 text-xs font-medium text-[#334155] sm:text-sm">
+                  {t.heroSubline}
+                </p>
+              </div>
+
+              {/* Dark Glass Region Preset Selector Pill */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDistrictMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2.5 rounded-2xl border border-white/25 bg-[#0B1F3A]/85 px-4 py-2.5 text-left text-white shadow-lg backdrop-blur-md transition hover:bg-[#0B1F3A]"
+                >
+                  <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                  <span>
+                    <span className="block text-xs font-semibold leading-tight">
+                      {activeDistrict ? activeDistrict.label : t.regionBadge}
+                    </span>
+                    <span className="block text-[10px] text-[#CBD5E1]">
+                      {activeDistrict ? activeDistrict.subtitle : t.regionSubtitle}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 text-[#93C5FD]" />
+                </button>
+
+                {districtMenuOpen && (
+                  <div className="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl">
+                    <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                      {t.districtLabel}
+                    </p>
+                    {DISTRICT_PRESETS.map((preset) => {
+                      const isActive =
+                        Math.abs(preset.lat - centerLat) < 0.002 &&
+                        Math.abs(preset.lng - centerLng) < 0.002;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setCenterLat(preset.lat);
+                            setCenterLng(preset.lng);
+                            setDistrictMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
+                            isActive
+                              ? "bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                              : "text-[#334155] hover:bg-[#F8FAFC]"
+                          }`}
+                        >
+                          <span>{preset.label}</span>
+                          <span className="text-[10px] text-[#94A3B8]">{preset.subtitle}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main 3-Column Bento Dashboard matching uploaded screenshot */}
+        <main className="flex-1 space-y-4 p-4 lg:p-5">
+          {/* Upper Row: Standortsuche Card | Dominant Map Canvas | Netzwerk-Übersicht + Aktuelle Standorte */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[295px_minmax(0,1fr)_330px]">
+            {/* Column 1: Standortsuche Card */}
+            <section className="flex flex-col justify-between rounded-2xl border border-white/90 bg-white p-4 shadow-sm">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Crosshair className="h-4 w-4 text-[#1D63DC]" />
+                    <h2 className="text-sm font-bold text-[#0F172A]">
+                      {(t.filterCardTitle.split("&")[0] ?? t.filterCardTitle).trim()}
+                    </h2>
+                  </div>
+
+                  {/* Karte / Liste Toggle Pill */}
+                  <div className="inline-flex rounded-full bg-[#F1F5F9] p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("map")}
+                      className={`rounded-full px-3 py-1 transition ${
+                        viewMode === "map"
+                          ? "bg-[#1D63DC] text-white shadow-xs"
+                          : "text-[#475569]"
+                      }`}
+                    >
+                      {t.viewMapTab}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("list")}
+                      className={`rounded-full px-3 py-1 transition ${
+                        viewMode === "list"
+                          ? "bg-[#1D63DC] text-white shadow-xs"
+                          : "text-[#475569]"
+                      }`}
+                    >
+                      {t.viewListTab}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3 Category Switcher Tiles */}
+                <div className="mt-3.5 grid grid-cols-3 gap-2">
+                  {CATEGORY_TILES.map(({ key, icon: Icon, activeCls }) => {
+                    const isActive = category === key;
+                    const subtitle =
+                      key === "Depot"
+                        ? t.catSubDepot
+                        : key === "Ladepunkt"
+                          ? t.catSubLadepunkt
+                          : t.catSubKundencenter;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setCategory((prev) => (prev === key ? "Alle" : key))}
+                        aria-pressed={isActive}
+                        className={`flex flex-col items-center rounded-xl border px-1.5 py-2.5 text-center transition ${
+                          isActive
+                            ? activeCls
+                            : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="mt-1.5 text-[11px] font-semibold leading-tight">
+                          {t.categoryNames[key]}
+                        </span>
+                        <span className="mt-0.5 text-[9px] opacity-75">({subtitle})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Umkreis wählen Slider with floating blue pill */}
+                <div className="mt-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="radius-slider"
+                      className="text-xs font-semibold text-[#0F172A]"
+                    >
+                      {t.radiusSelectLabel}
+                    </label>
+                    <span
+                      data-testid="radius-readout"
+                      className="font-mono-tabular rounded-full bg-[#1D63DC] px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                    >
+                      {formatDistanceLabel(radiusMeters)}
+                    </span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <input
+                      id="radius-slider"
+                      type="range"
+                      min={1000}
+                      max={15000}
+                      step={500}
+                      value={radiusMeters}
+                      onChange={(e) => setRadiusMeters(Number(e.target.value))}
+                      style={{
+                        background: `linear-gradient(to right, #1D63DC ${radiusPercent}%, #E2E8F0 ${radiusPercent}%)`,
+                      }}
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-[#1D63DC]"
+                    />
+                  </div>
+                  <div className="font-mono-tabular mt-1.5 flex justify-between text-[10px] text-[#64748B]">
+                    <span>1 km</span>
+                    <span>5 km</span>
+                    <span>10 km</span>
+                    <span>15 km</span>
+                  </div>
+                </div>
+
+                {/* Filter & Status Row */}
+                <div className="mt-4">
+                  <span className="mb-2 block text-xs font-semibold text-[#0F172A]">
+                    {t.filterAndStatusLabel}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(["Alle", "Aktiv", "Wartung"] as const).map((st) => {
+                      const active = statusFilter === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setStatusFilter(st)}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                            active
+                              ? "border-[#1D63DC] bg-[#1D63DC] text-white"
+                              : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:bg-white"
+                          }`}
+                        >
+                          {st === "Aktiv" && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                          )}
+                          {st === "Wartung" && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+                          )}
+                          <span>{st === "Alle" ? t.categoryNames.Alle : t.statusNames[st]}</span>
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowMoreControls((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                    >
+                      <SlidersHorizontal className="h-3 w-3" />
+                      <span>{t.moreFiltersBtn}</span>
+                    </button>
+                  </div>
+
+                  {showMoreControls && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                      {DISTRICT_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setCenterLat(preset.lat);
+                            setCenterLng(preset.lng);
+                          }}
+                          className="rounded-lg border border-[#E2E8F0] bg-white px-2 py-1 text-[10px] font-medium text-[#334155] hover:border-[#2563EB]"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Buttons (Matches Cobalt Primary + Outlined Secondary + Admin Write Link) */}
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => void runSearch(centerLat, centerLng, radiusMeters, category)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1D63DC] to-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#1D63DC]/25 transition hover:brightness-110"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  <span>{t.findLocationsBtn}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+
+                <a
+                  href={exportUrl}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-medium text-[#334155] transition hover:bg-[#F8FAFC]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#475569]" />
+                  <span>{t.exportCsvBtn}</span>
+                </a>
+
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => requireAdmin("add")}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{t.addBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => requireAdmin("csv")}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] hover:bg-white"
+                  >
+                    <FileSpreadsheet className="h-3 w-3 text-[#2563EB]" />
+                    <span>{t.csvImportBtn}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Column 2: Center Dominant Interactive Map Stage (or List view if Liste selected) */}
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-white/90 bg-white p-1.5 shadow-sm">
+              {viewMode === "map" ? (
+                <div className="h-[460px] overflow-hidden rounded-xl xl:h-[490px]">
+                  <FrankfurtMap
+                    lang={lang}
+                    centerLat={centerLat}
+                    centerLng={centerLng}
+                    radiusMeters={radiusMeters}
+                    locations={visibleLocations}
+                    selectedId={selectedId}
+                    focusSelectedSeq={focusSelectedSeq}
+                    onMapClickCenter={(lat, lng) => {
+                      setCenterLat(lat);
+                      setCenterLng(lng);
+                    }}
+                    onSelectLocation={(loc) => setSelectedId(loc.id)}
+                    onRouteUpdate={setSelectedRouteEst}
+                    onOpenLayers={() => openInspectorOn("sql")}
+                  />
+                </div>
+              ) : (
+                <div className="clean-scroll h-[460px] overflow-y-auto p-3 xl:h-[490px]">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#0F172A]">
+                      {t.resultsHeading} ({visibleLocations.length})
+                    </h3>
+                    <span className="font-mono-tabular rounded bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
+                      r = {formatDistanceLabel(radiusMeters)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {visibleLocations.map((loc) => (
+                      <div
+                        key={loc.id}
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-semibold text-[#0F172A]">{loc.name}</p>
+                            <p className="text-[11px] text-[#64748B]">{loc.address}</p>
+                          </div>
+                          <span className="font-mono-tabular shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold">
+                            {formatDistanceLabel(loc.distanceMeters)}
+                          </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between text-[10px]">
+                          <span className="font-semibold text-[#1D4ED8]">
+                            {t.categoryNames[loc.category]} · {t.statusNames[loc.status]}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(loc.id);
+                              setViewMode("map");
+                              setFocusSelectedSeq((n) => n + 1);
+                            }}
+                            className="font-semibold text-[#2563EB] hover:underline"
+                          >
+                            {t.viewMapTab} →
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Column 3: Dark Navy Netzwerk-Übersicht + White Aktuelle Standorte */}
+            <section className="flex flex-col gap-4">
+              {/* Dark Navy Netzwerk-Übersicht Card (Live Supabase counts!) */}
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A2247] via-[#0F2F63] to-[#081A36] p-4 text-white shadow-sm">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-10 -right-10 h-36 w-36 rounded-full bg-[#3B82F6]/20 blur-2xl"
+                />
+                <div className="relative flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-[#60A5FA]" />
+                    <h2 className="text-xs font-bold tracking-tight text-white">
+                      {t.networkOverviewTitle}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openInspectorOn("sql")}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#93C5FD] hover:text-white"
+                  >
+                    <span>{t.detailsBtn}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                <div className="relative mt-3.5 grid grid-cols-3 divide-x divide-white/12 text-center">
+                  <div className="px-1">
+                    <Truck className="mx-auto h-4 w-4 text-[#60A5FA]" />
+                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                      {kpiCounts.depots}
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiDepots}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
+                      PostGIS live
+                    </p>
+                  </div>
+                  <div className="px-1">
+                    <Zap className="mx-auto h-4 w-4 text-[#34D399]" />
+                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                      {kpiCounts.chargers}
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiChargers}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
+                      {selectedRouteEst ? `~${selectedRouteEst.durationMinutes}m` : "OSRM"}
+                    </p>
+                  </div>
+                  <div className="px-1">
+                    <Building2 className="mx-auto h-4 w-4 text-[#93C5FD]" />
+                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                      {kpiCounts.centers}
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiCenters}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
+                      eu-central-1
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* White Aktuelle Standorte Card with Architectural Thumbnails */}
+              <div className="flex flex-1 flex-col rounded-2xl border border-white/90 bg-white p-4 shadow-sm">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-bold text-[#0F172A]">
+                    {t.resultsHeading} ({visibleLocations.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRadiusMeters(15000);
+                      setViewMode("list");
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D63DC] hover:underline"
+                  >
+                    <span>{t.showAllBtn}</span>
+                    {loading ? (
+                      <RefreshCw className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <ArrowRight className="h-3 w-3" />
+                    )}
+                  </button>
+                </div>
+
+                {visibleLocations.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center">
+                    <p className="text-xs text-[#475569]">{t.noResults}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRadiusMeters(12000);
+                        setStatusFilter("Alle");
+                      }}
+                      className="mt-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#2563EB]"
+                    >
+                      {t.emptyRadiusAction}
+                    </button>
+                  </div>
+                ) : (
+                  <ul
+                    data-testid="locations-list"
+                    className="clean-scroll max-h-[268px] space-y-2.5 overflow-y-auto pr-1"
+                  >
+                    {visibleLocations.map((loc) => {
+                      const selected = loc.id === selectedId;
+                      return (
+                        <li
+                          key={loc.id}
+                          className={`rounded-xl border p-2 transition ${
+                            selected
+                              ? "border-[#2563EB] bg-[#EFF6FF]/45 ring-1 ring-[#2563EB]/20"
+                              : "border-[#F1F5F9] bg-[#F8FAFC]/70 hover:border-[#CBD5E1] hover:bg-white"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedId(loc.id);
+                                setFocusSelectedSeq((n) => n + 1);
+                              }}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                            >
+                              <Image
+                                src={CATEGORY_THUMBNAIL[loc.category]}
+                                alt={t.categoryNames[loc.category]}
+                                width={42}
+                                height={42}
+                                className="h-10.5 w-10.5 shrink-0 rounded-lg border border-[#E2E8F0] object-cover"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-semibold text-[#0F172A]">
+                                  {loc.name}
+                                </p>
+                                <p className="truncate text-[10px] text-[#64748B]">{loc.address}</p>
+                              </div>
+                            </button>
+
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  loc.status === "Aktiv"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-amber-50 text-amber-700"
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    loc.status === "Aktiv" ? "bg-[#10B981]" : "bg-[#F59E0B]"
+                                  }`}
+                                />
+                                {t.statusNames[loc.status]}
                               </span>
-                              <span className="font-mono-tabular shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#0F172A]">
+                              <span className="font-mono-tabular text-[10px] font-medium text-[#64748B]">
                                 {formatDistanceLabel(loc.distanceMeters)}
                               </span>
                             </div>
-                            <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
-                              {loc.address}
-                            </p>
-                          </div>
-                        </button>
-
-                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                tileMeta?.badgeCls ?? "bg-[#F8FAFC] text-[#475569]"
-                              }`}
-                            >
-                              {t.categoryNames[loc.category]}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                loc.status === "Aktiv"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-amber-50 text-amber-700"
-                              }`}
-                            >
-                              {t.statusNames[loc.status]}
-                            </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="mt-1.5 flex items-center justify-end gap-1.5 border-t border-[#E2E8F0]/60 pt-1.5">
                             <button
                               type="button"
                               onClick={() => void handleToggleStatus(loc)}
@@ -1099,54 +1180,177 @@ export function StandortWorkspace({
                               </button>
                             )}
                           </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </div>
 
-            {/* Quick Access Functional Grid (Schnellzugriff) */}
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-              <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                {t.quickAccessTitle}
-              </h2>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
+          {/* Lower Bento Row (Matches Ihre Standortübersicht | Dark EV Infrastructure Banner | Schnellzugriff) */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[295px_minmax(0,1fr)_330px]">
+            {/* Bottom Col 1: Ihre Standortübersicht with Sparklines */}
+            <section className="rounded-2xl border border-white/90 bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-[#0F172A]">{t.overviewBottomTitle}</h2>
+                <button
+                  type="button"
+                  onClick={() => openInspectorOn("sql")}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D63DC] hover:underline"
+                >
+                  <span>{t.showAllBtn}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {CATEGORY_TILES.map(({ key, icon: Icon, sparkStroke, sparkFill, sparkPath }) => {
+                  const val =
+                    key === "Depot"
+                      ? kpiCounts.depots
+                      : key === "Ladepunkt"
+                        ? kpiCounts.chargers
+                        : kpiCounts.centers;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setCategory(key)}
+                      className="flex flex-col items-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pt-2.5 text-center transition hover:border-[#93C5FD] hover:bg-white"
+                    >
+                      <Icon className="h-4 w-4 text-[#1D63DC]" />
+                      <span className="font-mono-tabular mt-1 text-lg font-extrabold leading-none text-[#0F172A]">
+                        {val}
+                      </span>
+                      <span className="mt-0.5 text-[10px] font-medium text-[#64748B]">
+                        {key === "Depot"
+                          ? t.kpiDepots
+                          : key === "Ladepunkt"
+                            ? t.kpiChargers
+                            : t.categoryNames.Kundencenter}
+                      </span>
+                      <svg
+                        viewBox="0 0 116 28"
+                        className="mt-2 h-6 w-full"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        <path d={`${sparkPath} L116,28 L0,28 Z`} fill={sparkFill} />
+                        <path
+                          d={sparkPath}
+                          fill="none"
+                          stroke={sparkStroke}
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Bottom Col 2: E-MOBILITY INFRASTRUKTUR Dark Navy EV Banner Card */}
+            <section className="relative flex min-h-[152px] items-center overflow-hidden rounded-2xl bg-[#091D3A] text-white shadow-sm">
+              <Image
+                src="/images/ev-charging-banner.jpg"
+                alt={t.evBannerTitle}
+                fill
+                sizes="(max-width: 1280px) 100vw, 600px"
+                className="object-cover object-right"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-[#071832] via-[#0B2347]/92 to-transparent"
+              />
+              <div className="relative z-10 max-w-sm p-5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#93C5FD]">
+                  {t.evBannerEyebrow}
+                </span>
+                <h2 className="mt-1 text-base font-extrabold leading-snug text-white sm:text-lg">
+                  {t.evBannerTitle}
+                </h2>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#CBD5E1]">
+                  {t.evBannerDesc}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory("Ladepunkt");
+                      setFocusSelectedSeq((n) => n + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#0F172A] shadow-sm transition hover:bg-[#EFF6FF]"
+                  >
+                    <span>{t.learnMoreBtn}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                  <span className="font-mono-tabular hidden text-[10px] text-[#93C5FD] sm:inline">
+                    {executedSql.slice(0, 42)}...
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* Bottom Col 3: Schnellzugriff 4-Tile Strip */}
+            <section className="rounded-2xl border border-white/90 bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-[#0F172A]">{t.quickAccessTitle}</h2>
+                <button
+                  type="button"
+                  onClick={() => openInspectorOn("sql")}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D63DC] hover:underline"
+                >
+                  <span>{t.allToolsBtn}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
                 <button
                   type="button"
                   onClick={() => setFocusSelectedSeq((n) => n + 1)}
-                  className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-left text-[11px] font-semibold text-[#0F172A] hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                  className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
                 >
-                  <Car className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
-                  <span>{t.quickRouteTitle}</span>
+                  <Compass className="h-4 w-4 text-[#1D63DC]" />
+                  <span className="mt-1.5 text-[10px] font-semibold leading-tight text-[#334155]">
+                    {t.quickRouteFullTitle}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => requireAdmin("csv")}
-                  className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-left text-[11px] font-semibold text-[#0F172A] hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                  className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
-                  <span>{t.quickCsvTitle}</span>
+                  <FileSpreadsheet className="h-4 w-4 text-[#1D63DC]" />
+                  <span className="mt-1.5 text-[10px] font-semibold leading-tight text-[#334155]">
+                    {t.quickCsvFullTitle}
+                  </span>
                 </button>
                 <a
                   href={exportUrl}
-                  className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-left text-[11px] font-semibold text-[#0F172A] hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                  className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
                 >
-                  <Download className="h-3.5 w-3.5 shrink-0 text-[#059669]" />
-                  <span>{t.quickGeoJsonTitle}</span>
+                  <Download className="h-4 w-4 text-[#1D63DC]" />
+                  <span className="mt-1.5 text-[10px] font-semibold leading-tight text-[#334155]">
+                    {t.quickGeoJsonFullTitle}
+                  </span>
                 </a>
                 <button
                   type="button"
                   onClick={() => openInspectorOn("sql")}
-                  className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-left text-[11px] font-semibold text-[#0F172A] hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                  className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
                 >
-                  <Code2 className="h-3.5 w-3.5 shrink-0 text-[#7C3AED]" />
-                  <span>{t.quickSystemTitle}</span>
+                  <BarChart3 className="h-4 w-4 text-[#10B981]" />
+                  <span className="mt-1.5 text-[10px] font-semibold leading-tight text-[#334155]">
+                    {t.quickSystemFullTitle}
+                  </span>
                 </button>
               </div>
-            </div>
-          </section>
+            </section>
+          </div>
         </main>
       </div>
 

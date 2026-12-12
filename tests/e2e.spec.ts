@@ -10,8 +10,8 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
 
-    await expect(page.getByRole("heading", { name: "StandortSuche DE" })).toBeVisible();
-    await expect(page.getByText("by devdivo.my.id")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /StandortSuche\.?DE/i }).first()).toBeVisible();
+    await expect(page.getByText("devdivo.my.id")).toBeVisible();
     await expect(
       page.getByTestId("locations-list").getByText("Hub Hauptbahnhof Süd"),
     ).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     // Open SQL · Audit · API drawer and check Audit Log tab
     await page.getByRole("button", { name: /SQL · Audit · API/i }).click();
     await expect(page.getByText(/ST_DWithin/i).first()).toBeVisible();
-    await page.getByRole("button", { name: /Audit-Log/i }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Audit-Log/i }).click();
     await expect(page.getByTestId("audit-log-list").getByText(/Bornheim City-Depot E2E/i).first()).toBeVisible();
     await page.screenshot({
       path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_audit.png",
@@ -124,7 +124,7 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
-    await expect(page.getByRole("heading", { name: "StandortSuche DE" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /StandortSuche\.?DE/i }).first()).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2,
     );
