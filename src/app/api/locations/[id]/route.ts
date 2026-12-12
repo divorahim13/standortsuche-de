@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateLocationSchema } from "@/domain/schemas";
+import { getServerAdminSession } from "@/lib/adminAuth";
 import { deleteGeoLocation, updateGeoLocation } from "@/lib/supabaseGeoStore";
 
 interface RouteContext {
@@ -7,6 +8,14 @@ interface RouteContext {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
+  const session = await getServerAdminSession();
+  if (!session.authenticated || !session.email) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Admin-Anmeldung erforderlich." },
+      { status: 401 },
+    );
+  }
+
   const { id } = await context.params;
   if (!id || id.length < 8) {
     return NextResponse.json({ error: "INVALID_ID" }, { status: 400 });
@@ -27,7 +36,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     );
   }
 
-  const res = await updateGeoLocation(id, parsed.data);
+  const res = await updateGeoLocation(id, parsed.data, session.email);
   if (!res.ok) {
     return NextResponse.json({ error: res.error ?? "UPDATE_FAILED" }, { status: 404 });
   }
@@ -35,12 +44,20 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {
+  const session = await getServerAdminSession();
+  if (!session.authenticated || !session.email) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Admin-Anmeldung erforderlich." },
+      { status: 401 },
+    );
+  }
+
   const { id } = await context.params;
   if (!id || id.length < 8) {
     return NextResponse.json({ error: "INVALID_ID" }, { status: 400 });
   }
 
-  const res = await deleteGeoLocation(id);
+  const res = await deleteGeoLocation(id, session.email);
   if (!res.ok) {
     const status = res.error?.includes("Seed") ? 403 : 404;
     return NextResponse.json({ error: res.error ?? "DELETE_FAILED" }, { status });

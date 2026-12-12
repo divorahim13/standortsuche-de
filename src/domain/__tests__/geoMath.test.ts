@@ -6,6 +6,8 @@ import {
   formatDistanceLabel,
   FRANKFURT_CENTER,
   haversineDistanceMeters,
+  parseLocationsCsvText,
+  SAMPLE_IMPORT_CSV,
   SEED_LOCATIONS,
 } from "@/domain/geoMath";
 import { createLocationSchema, nearbyQuerySchema } from "@/domain/schemas";
@@ -60,5 +62,18 @@ describe("geoMath & Zod spatial contracts", () => {
     expect(sql).toContain("ST_DWithin");
     expect(sql).toContain("ST_Distance");
     expect(sql).toContain("'Depot'");
+  });
+
+  it("parses valid CSV batch rows and flags out-of-range coordinates", () => {
+    const ok = parseLocationsCsvText(SAMPLE_IMPORT_CSV);
+    expect(ok.errors).toHaveLength(0);
+    expect(ok.rows).toHaveLength(2);
+    expect(ok.rows[0]?.name).toBe("Bockenheim E-Hub");
+
+    const bad = parseLocationsCsvText(
+      "name;address;lat;lng\nBad;Zeil;999;8.6",
+    );
+    expect(bad.rows).toHaveLength(0);
+    expect(bad.errors).toHaveLength(1);
   });
 });

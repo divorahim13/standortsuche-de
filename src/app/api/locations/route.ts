@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { FRANKFURT_CENTER } from "@/domain/geoMath";
 import { createLocationSchema, nearbyQuerySchema } from "@/domain/schemas";
+import { getServerAdminSession } from "@/lib/adminAuth";
 import { insertGeoLocation, queryNearbyLocations } from "@/lib/supabaseGeoStore";
 
 export async function GET(req: NextRequest) {
@@ -24,6 +25,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getServerAdminSession();
+  if (!session.authenticated || !session.email) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Admin-Anmeldung erforderlich." },
+      { status: 401 },
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await req.json();
@@ -39,6 +48,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const created = await insertGeoLocation(parsed.data);
+  const created = await insertGeoLocation(parsed.data, session.email);
   return NextResponse.json(created, { status: 201 });
 }

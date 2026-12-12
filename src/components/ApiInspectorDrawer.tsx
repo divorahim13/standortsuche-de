@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Database, ExternalLink, FileCode2, ShieldCheck, X } from "lucide-react";
-import type { Lang } from "@/domain/types";
+import { Database, ExternalLink, FileCode2, History, ShieldCheck, X } from "lucide-react";
+import type { GeoAuditLogEntry, Lang } from "@/domain/types";
 import { DICTIONARY } from "@/i18n/dictionaries";
 
 interface ApiInspectorDrawerProps {
@@ -23,7 +23,10 @@ export function ApiInspectorDrawer({
   onClose,
 }: ApiInspectorDrawerProps) {
   const t = DICTIONARY[lang];
+  const [tab, setTab] = useState<"sql" | "audit">("sql");
   const [openApiJson, setOpenApiJson] = useState<string>("");
+  const [auditLogs, setAuditLogs] = useState<GeoAuditLogEntry[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   useEffect(() => {
     if (!open || openApiJson) return;
@@ -32,6 +35,17 @@ export function ApiInspectorDrawer({
       .then((d) => setOpenApiJson(JSON.stringify(d, null, 2)))
       .catch(() => setOpenApiJson('{"error": "Unable to load /api/openapi"}'));
   }, [open, openApiJson]);
+
+  useEffect(() => {
+    if (!open || tab !== "audit") return;
+    setAuditLoading(true);
+    fetch("/api/audit")
+      .then((r) => r.json())
+      .then((d: { logs?: GeoAuditLogEntry[] }) => {
+        setAuditLogs(d.logs ?? []);
+      })
+      .finally(() => setAuditLoading(false));
+  }, [open, tab]);
 
   if (!open) return null;
 
@@ -58,81 +72,146 @@ export function ApiInspectorDrawer({
           </button>
         </div>
 
-        <div className="space-y-5 p-6">
-          {/* DB Mode Banner */}
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    mode === "supabase-postgis" ? "bg-[#059669]" : "bg-[#2563EB]"
-                  }`}
-                />
-                <span className="text-xs font-semibold text-[#0F172A]">
-                  {mode === "supabase-postgis" ? t.modePostgis : t.modeFallback}
+        <div className="flex gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-2.5">
+          <button
+            type="button"
+            onClick={() => setTab("sql")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "sql"
+                ? "bg-white text-[#0F172A] shadow-xs ring-1 ring-[#E2E8F0]"
+                : "text-[#64748B] hover:text-[#0F172A]"
+            }`}
+          >
+            <FileCode2 className="h-3.5 w-3.5 text-[#2563EB]" />
+            <span>{t.sqlTab}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("audit")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "audit"
+                ? "bg-white text-[#0F172A] shadow-xs ring-1 ring-[#E2E8F0]"
+                : "text-[#64748B] hover:text-[#0F172A]"
+            }`}
+          >
+            <History className="h-3.5 w-3.5 text-[#059669]" />
+            <span>{t.auditTab}</span>
+          </button>
+        </div>
+
+        {tab === "sql" ? (
+          <div className="space-y-5 p-6">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      mode === "supabase-postgis" ? "bg-[#059669]" : "bg-[#2563EB]"
+                    }`}
+                  />
+                  <span className="text-xs font-semibold text-[#0F172A]">
+                    {mode === "supabase-postgis" ? t.modePostgis : t.modeFallback}
+                  </span>
+                </div>
+                <span className="font-mono-tabular rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] ring-1 ring-[#E2E8F0]">
+                  {latencyMs} ms
                 </span>
               </div>
-              <span className="font-mono-tabular rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] ring-1 ring-[#E2E8F0]">
-                {latencyMs} ms
-              </span>
+              <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+                <strong className="font-semibold text-[#0F172A]">{t.envNoticeTitle}:</strong>{" "}
+                {t.envNoticeBody}
+              </p>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#475569]">
-              <strong className="font-semibold text-[#0F172A]">{t.envNoticeTitle}:</strong>{" "}
-              {t.envNoticeBody}
-            </p>
-          </div>
 
-          {/* Live Executed SQL */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                  <FileCode2 className="h-3.5 w-3.5 text-[#2563EB]" />
+                  {t.sqlHeading}
+                </h3>
+                <span className="font-mono-tabular text-[11px] text-[#64748B]">
+                  PostGIS · EPSG:4326
+                </span>
+              </div>
+              <pre className="clean-scroll overflow-x-auto rounded-xl border border-[#1E293B] bg-[#0F172A] p-4 text-[11px] leading-relaxed text-[#E2E8F0]">
+                <code>{executedSql}</code>
+              </pre>
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                  {t.openapiHeading}
+                </h3>
+                <a
+                  href="/api/openapi"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
+                >
+                  /api/openapi
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              <pre className="clean-scroll max-h-60 overflow-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[11px] leading-relaxed text-[#334155]">
+                <code>{openApiJson || "Loading OpenAPI 3.1 schema..."}</code>
+              </pre>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] p-4">
               <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                <FileCode2 className="h-3.5 w-3.5 text-[#2563EB]" />
-                {t.sqlHeading}
+                <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
+                {t.ciHeading}
               </h3>
-              <span className="font-mono-tabular text-[11px] text-[#64748B]">
-                PostGIS · EPSG:4326
-              </span>
+              <ul className="mt-2.5 space-y-1.5 text-xs text-[#475569]">
+                <li>• Server-enforced HMAC Admin Auth gating CREATE / UPDATE / CSV_IMPORT / DELETE</li>
+                <li>• Live Photon OSM Geocoding & OSRM driving duration estimates</li>
+                <li>• Supabase `eu-central-1` (Frankfurt) PostgreSQL + PostGIS `GiST` index & RLS</li>
+                <li>• Playwright E2E + Vitest + `.gitlab-ci.yml` & multi-stage `Dockerfile`</li>
+              </ul>
             </div>
-            <pre className="clean-scroll overflow-x-auto rounded-xl border border-[#1E293B] bg-[#0F172A] p-4 text-[11px] leading-relaxed text-[#E2E8F0]">
-              <code>{executedSql}</code>
-            </pre>
           </div>
-
-          {/* OpenAPI 3.1 Contract */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
+        ) : (
+          <div className="space-y-3 p-6">
+            <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                {t.openapiHeading}
+                PostgreSQL · `geo_audit_logs`
               </h3>
-              <a
-                href="/api/openapi"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
-              >
-                /api/openapi
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              {auditLoading && (
+                <span className="text-[11px] text-[#2563EB]">Laden...</span>
+              )}
             </div>
-            <pre className="clean-scroll max-h-60 overflow-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[11px] leading-relaxed text-[#334155]">
-              <code>{openApiJson || "Loading OpenAPI 3.1 schema..."}</code>
-            </pre>
+            {auditLogs.length === 0 && !auditLoading ? (
+              <p className="rounded-xl border border-dashed border-[#CBD5E1] p-4 text-xs text-[#64748B]">
+                {t.auditEmpty}
+              </p>
+            ) : (
+              <ul data-testid="audit-log-list" className="space-y-2.5">
+                {auditLogs.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-[#0F172A] ring-1 ring-[#E2E8F0]">
+                        {entry.action}
+                      </span>
+                      <span className="font-mono-tabular text-[10px] text-[#64748B]">
+                        {new Date(entry.createdAt).toLocaleString("de-DE")}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
+                      {entry.locationName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#64748B]">
+                      Actor: {entry.actor}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-
-          {/* Cloud & CI/CD Readiness */}
-          <div className="rounded-xl border border-[#E2E8F0] p-4">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
-              {t.ciHeading}
-            </h3>
-            <ul className="mt-2.5 space-y-1.5 text-xs text-[#475569]">
-              <li>• Strictly typed Next.js 15 / Node.js REST routes + Zod input validation</li>
-              <li>• Parameterized Supabase PostgreSQL + PostGIS RPCs (`GiST` spatial index)</li>
-              <li>• Playwright E2E + Vitest unit suite + `.gitlab-ci.yml` & multi-stage `Dockerfile`</li>
-              <li>• Portable to AWS RDS PostgreSQL (`eu-central-1`) + AWS Lambda / ECS Fargate</li>
-            </ul>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

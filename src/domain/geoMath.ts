@@ -245,3 +245,90 @@ WHERE ST_DWithin(coordinates, ST_SetSRID(ST_MakePoint(${lng.toFixed(4)}, ${lat.t
   AND (${catFilter} IS NULL OR category = ${catFilter})
 ORDER BY coordinates <-> ST_SetSRID(ST_MakePoint(${lng.toFixed(4)}, ${lat.toFixed(4)}), 4326)::geography;`;
 }
+
+export const SAMPLE_IMPORT_CSV = `name;category;city;address;status;notes;lat;lng
+Bockenheim E-Hub;Ladepunkt;Frankfurt am Main;Leipziger Straße 48, 60487 Frankfurt;Aktiv;4x 150 kW Stadtteil-Lader;50.1231;8.6442
+Hanau Main-Terminal;Depot;Hanau;Hafenplatz 8, 63450 Hanau;Aktiv;Regional-Depot Main-Kinzig;50.1274;8.9112`;
+
+export interface ParsedCsvResult {
+  rows: Array<{
+    name: string;
+    category: "Depot" | "Ladepunkt" | "Kundencenter";
+    city: string;
+    address: string;
+    status: "Aktiv" | "Wartung";
+    notes: string;
+    lat: number;
+    lng: number;
+  }>;
+  errors: string[];
+}
+
+export function parseLocationsCsvText(csvText: string): ParsedCsvResult {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  if (lines.length < 2) {
+    return { rows: [], errors: ["CSV muss mindestens eine Kopfzeile und eine Datenzeile enthalten."] };
+  }
+
+  const headerLine = lines[0] ?? "";
+  const sep = headerLine.includes(";") ? ";" : ",";
+  const headers = headerLine.split(sep).map((h) => h.trim().toLowerCase());
+
+  const idx = {
+    name: headers.indexOf("name"),
+    category: headers.indexOf("category"),
+    city: headers.indexOf("city"),
+    address: headers.indexOf("address"),
+    status: headers.indexOf("status"),
+    notes: headers.indexOf("notes"),
+    lat: headers.indexOf("lat"),
+    lng: headers.indexOf("lng"),
+  };
+
+  if (idx.name === -1 || idx.address === -1 || idx.lat === -1 || idx.lng === -1) {
+    return {
+      rows: [],
+      errors: ["Pflichtspalten fehlen: name, address, lat, lng müssen vorhanden sein."],
+    };
+  }
+
+  const rows: ParsedCsvResult["rows"] = [];
+  const errors: string[] = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const cols = line.split(sep).map((c) => c.trim());
+    const name = cols[idx.name] ?? "";
+    const rawCat = idx.category >= 0 ? (cols[idx.category] ?? "Depot") : "Depot";
+    const category =
+      rawCat === "Ladepunkt" || rawCat === "Kundencenter" ? rawCat : "Depot";
+    const city = idx.city >= 0 ? cols[idx.city] || "Frankfurt am Main" : "Frankfurt am Main";
+    const address = cols[idx.address] ?? "";
+    const rawStatus = idx.status >= 0 ? (cols[idx.status] ?? "Aktiv") : "Aktiv";
+    const status = rawStatus === "Wartung" ? "Wartung" : "Aktiv";
+    const notes = idx.notes >= 0 ? (cols[idx.notes] ?? "") : "";
+    const lat = Number((cols[idx.lat] ?? "").replace(",", "."));
+    const lng = Number((cols[idx.lng] ?? "").replace(",", "."));
+
+    if (
+      name.length < 2 ||
+      address.length < 3 ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      errors.push(`Zeile ${i + 1}: Ungültige Daten oder Koordinaten (${name || "?"}).`);
+      continue;
+    }
+
+    rows.push({ name, category, city, address, status, notes, lat, lng });
+  }
+
+  return { rows, errors };
+}

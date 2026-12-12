@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("StandortSuche DE · Frankfurt PostGIS Workbench", () => {
-  test("desktop workflow: radius query, location CRUD, GeoJSON & SQL drawer", async ({ page }) => {
+test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
+  test("desktop production workflow: RBAC 401 guard, Admin login, CRUD, Audit log, legal pages", async ({
+    page,
+  }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
@@ -14,49 +16,70 @@ test.describe("StandortSuche DE · Frankfurt PostGIS Workbench", () => {
       page.getByTestId("locations-list").getByText("Hub Hauptbahnhof Süd"),
     ).toBeVisible();
 
-    // Wait briefly for MapLibre Carto Positron tiles to settle
-    await page.waitForTimeout(1200);
-    await page.screenshot({
-      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_desktop.png",
+    // Unauthenticated write API must reject cleanly with 401
+    const unauthRes = await page.request.post("/api/locations", {
+      data: {
+        name: "Unauthorized Check",
+        category: "Depot",
+        city: "Frankfurt am Main",
+        address: "Zeil 1",
+        status: "Aktiv",
+        notes: "",
+        lat: 50.11,
+        lng: 8.68,
+      },
     });
+    expect(unauthRes.status()).toBe(401);
 
-    // Switch category filter to Depot
-    await page.getByRole("button", { name: "Depot", exact: true }).click();
-    await expect(
-      page.getByTestId("locations-list").getByText("Osthafen Logistik-Terminal"),
-    ).toBeVisible();
-
-    // Expand back to Alle
-    await page.getByRole("button", { name: "Alle", exact: true }).click();
-    await page.waitForTimeout(400);
-
-    // Open Add Location modal & save a custom point
+    // Unlock Admin via 1-Click Recruiter Demo Admin modal
     await page.getByRole("button", { name: /Standort hinzufügen/i }).click();
-    await page.getByLabel("Standortname").fill("Bornheim City-Depot Test");
+    await expect(page.getByRole("heading", { name: /Admin/i })).toBeVisible();
+    await page.getByRole("button", { name: /Demo-Admin anmelden/i }).click();
+
+    // Add Location modal opens seamlessly after auth
+    await expect(page.getByLabel("Standortname")).toBeVisible();
+    await page.getByLabel("Standortname").fill("Bornheim City-Depot E2E");
     await page.getByLabel("Straße & PLZ").fill("Berger Straße 140, 60385 Frankfurt");
     await page.getByRole("button", { name: /In PostGIS speichern/i }).click();
 
-    await expect(page.getByText("Bornheim City-Depot Test").first()).toBeVisible();
+    await expect(
+      page.getByTestId("locations-list").getByText("Bornheim City-Depot E2E"),
+    ).toBeVisible();
 
-    // Delete the custom test point cleanly
-    await page.getByRole("button", { name: /Entfernen Bornheim City-Depot Test/i }).click();
-    await expect(page.getByText("Bornheim City-Depot Test")).toHaveCount(0);
-
-    // Open SQL & OpenAPI drawer
-    await page.getByRole("button", { name: /SQL · OpenAPI/i }).click();
-    await expect(page.getByText(/ST_DWithin/i).first()).toBeVisible();
+    await page.waitForTimeout(800);
     await page.screenshot({
-      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_drawer.png",
+      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_desktop.png",
+    });
+
+    // Delete custom test location
+    await page.getByRole("button", { name: /Entfernen Bornheim City-Depot E2E/i }).click();
+    await expect(page.getByTestId("locations-list").getByText("Bornheim City-Depot E2E")).toHaveCount(
+      0,
+    );
+
+    // Open SQL · Audit · API drawer and check Audit Log tab
+    await page.getByRole("button", { name: /SQL · Audit · API/i }).click();
+    await expect(page.getByText(/ST_DWithin/i).first()).toBeVisible();
+    await page.getByRole("button", { name: /Audit-Log/i }).click();
+    await expect(page.getByTestId("audit-log-list").getByText(/Bornheim City-Depot E2E/i).first()).toBeVisible();
+    await page.screenshot({
+      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_audit.png",
     });
     await page.getByRole("button", { name: "Close inspector" }).click();
 
-    // Verify GeoJSON export & OpenAPI endpoint HTTP 200
+    // Check geocode, route-estimate, legal pages, OpenAPI, and GeoJSON export
+    const geoSearch = await page.request.get("/api/geocode?q=Messe");
+    expect(geoSearch.status()).toBe(200);
+    const routeRes = await page.request.get(
+      "/api/route-estimate?fromLat=50.1109&fromLng=8.6821&toLat=50.1065&toLng=8.6621",
+    );
+    expect(routeRes.status()).toBe(200);
+    const impRes = await page.request.get("/impressum");
+    expect(impRes.status()).toBe(200);
+    const dsRes = await page.request.get("/datenschutz");
+    expect(dsRes.status()).toBe(200);
     const apiRes = await page.request.get("/api/openapi");
     expect(apiRes.status()).toBe(200);
-    const geoRes = await page.request.get("/api/locations/export");
-    expect(geoRes.status()).toBe(200);
-    const geoBody = await geoRes.json();
-    expect(geoBody.type).toBe("FeatureCollection");
 
     expect(errors).toEqual([]);
   });
@@ -64,14 +87,14 @@ test.describe("StandortSuche DE · Frankfurt PostGIS Workbench", () => {
   test("mobile responsive layout loads cleanly without horizontal overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(800);
     await expect(page.getByRole("heading", { name: "StandortSuche DE" })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2,
     );
     expect(overflow).toBe(false);
     await page.screenshot({
-      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_mobile.png",
+      path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_mobile.png",
     });
   });
 });

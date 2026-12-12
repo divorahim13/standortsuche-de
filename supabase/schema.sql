@@ -52,6 +52,35 @@ create policy "Allow demo delete custom geo_locations"
   to anon, authenticated
   using (is_seed = false);
 
+create table if not exists public.geo_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  action text not null check (action in ('CREATE', 'UPDATE', 'DELETE', 'CSV_IMPORT')),
+  location_id uuid,
+  location_name text not null check (char_length(location_name) between 1 and 140),
+  actor text not null default 'admin@standortsuche.de',
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists geo_audit_logs_created_idx
+  on public.geo_audit_logs (created_at desc);
+
+alter table public.geo_audit_logs enable row level security;
+
+drop policy if exists "Allow public read geo_audit_logs" on public.geo_audit_logs;
+create policy "Allow public read geo_audit_logs"
+  on public.geo_audit_logs
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Allow demo insert geo_audit_logs" on public.geo_audit_logs;
+create policy "Allow demo insert geo_audit_logs"
+  on public.geo_audit_logs
+  for insert
+  to anon, authenticated
+  with check (char_length(location_name) between 1 and 140);
+
 create or replace function public.find_locations_within_radius(
   center_lat double precision,
   center_lng double precision,

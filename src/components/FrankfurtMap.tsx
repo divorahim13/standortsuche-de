@@ -2,13 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { Car, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import {
   buildRadiusPolygonGeoJson,
   formatDistanceLabel,
   FRANKFURT_CENTER,
 } from "@/domain/geoMath";
-import type { GeoLocationItem } from "@/domain/types";
+import type { GeoLocationItem, RouteEstimate } from "@/domain/types";
 
 interface FrankfurtMapProps {
   centerLat: number;
@@ -195,6 +195,28 @@ export function FrankfurtMap({
   }, [locations, selectedId, mapReady]);
 
   const selectedLoc = locations.find((l) => l.id === selectedId) ?? null;
+  const [routeEst, setRouteEst] = useState<RouteEstimate | null>(null);
+
+  useEffect(() => {
+    if (!selectedLoc) {
+      setRouteEst(null);
+      return;
+    }
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      fromLat: String(centerLat),
+      fromLng: String(centerLng),
+      toLat: String(selectedLoc.lat),
+      toLng: String(selectedLoc.lng),
+    });
+    fetch(`/api/route-estimate?${params.toString()}`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: RouteEstimate | null) => {
+        if (d) setRouteEst(d);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [selectedLoc, centerLat, centerLng]);
 
   return (
     <div className="relative h-full min-h-[420px] w-full overflow-hidden bg-[#EEF2F6]">
@@ -268,6 +290,17 @@ export function FrankfurtMap({
             </span>
           </div>
           <p className="mt-1 text-xs text-[#64748B]">{selectedLoc.address}</p>
+          {routeEst && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#334155] ring-1 ring-[#E2E8F0]">
+              <Car className="h-3 w-3 text-[#2563EB]" />
+              <span className="font-mono-tabular">
+                ~{routeEst.durationMinutes} min · {formatDistanceLabel(routeEst.distanceMeters)}
+              </span>
+              <span className="text-[10px] text-[#64748B]">
+                ({routeEst.source === "osrm-driving" ? "OSRM" : "Route"})
+              </span>
+            </div>
+          )}
           {selectedLoc.notes && (
             <p className="mt-1.5 border-t border-[#F1F5F9] pt-1.5 text-[11px] text-[#475569]">
               {selectedLoc.notes}

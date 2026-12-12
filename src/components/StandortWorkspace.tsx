@@ -1,31 +1,39 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Code2,
   Download,
+  FileSpreadsheet,
+  Lock,
+  LogOut,
   MapPin,
   Plus,
   RefreshCw,
+  Search,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
-import {
-  DISTRICT_PRESETS,
-  formatDistanceLabel,
-} from "@/domain/geoMath";
+import { DISTRICT_PRESETS, formatDistanceLabel } from "@/domain/geoMath";
 import type {
+  AdminSessionInfo,
   GeoCategoryFilter,
+  GeocodeSuggestion,
   GeoLocationItem,
   Lang,
   SpatialSearchResponse,
 } from "@/domain/types";
 import { DICTIONARY } from "@/i18n/dictionaries";
 import { AddLocationModal } from "./AddLocationModal";
+import { AdminAuthModal } from "./AdminAuthModal";
 import { ApiInspectorDrawer } from "./ApiInspectorDrawer";
+import { CsvImportModal } from "./CsvImportModal";
 import { FrankfurtMap } from "./FrankfurtMap";
 
 interface StandortWorkspaceProps {
   initialData: SpatialSearchResponse;
+  initialSession: AdminSessionInfo;
 }
 
 const CATEGORIES: readonly GeoCategoryFilter[] = [
@@ -35,10 +43,14 @@ const CATEGORIES: readonly GeoCategoryFilter[] = [
   "Kundencenter",
 ];
 
-export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
+export function StandortWorkspace({
+  initialData,
+  initialSession,
+}: StandortWorkspaceProps) {
   const [lang, setLang] = useState<Lang>("de");
   const t = DICTIONARY[lang];
 
+  const [session, setSession] = useState<AdminSessionInfo>(initialSession);
   const [centerLat, setCenterLat] = useState(initialData.query.lat);
   const [centerLng, setCenterLng] = useState(initialData.query.lng);
   const [radiusMeters, setRadiusMeters] = useState(initialData.query.radiusMeters);
@@ -57,7 +69,14 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
   );
   const [loading, setLoading] = useState(false);
 
+  const [searchInput, setSearchInput] = useState("");
+  const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
+  const [searchingAddr, setSearchingAddr] = useState(false);
+
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"add" | "csv" | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const runSearch = useCallback(
@@ -89,7 +108,6 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
     [],
   );
 
-  // Debounced reload whenever query coordinates/radius/category change
   useEffect(() => {
     const timer = setTimeout(() => {
       void runSearch(centerLat, centerLng, radiusMeters, category);
@@ -97,7 +115,50 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
     return () => clearTimeout(timer);
   }, [centerLat, centerLng, radiusMeters, category, runSearch]);
 
+  // Live address autocomplete (Photon OSM / local Frankfurt index)
+  useEffect(() => {
+    const q = searchInput.trim();
+    if (q.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchingAddr(true);
+      try {
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as { suggestions?: GeocodeSuggestion[] };
+        setSuggestions(json.suggestions ?? []);
+      } catch {
+        // aborted
+      } finally {
+        setSearchingAddr(false);
+      }
+    }, 260);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchInput]);
+
+  const requireAdmin = (next: "add" | "csv") => {
+    if (session.authenticated) {
+      if (next === "add") setAddModalOpen(true);
+      if (next === "csv") setCsvModalOpen(true);
+    } else {
+      setPendingAction(next);
+      setAuthModalOpen(true);
+    }
+  };
+
   const handleToggleStatus = async (loc: GeoLocationItem) => {
+    if (!session.authenticated) {
+      setAuthModalOpen(true);
+      return;
+    }
     const nextStatus = loc.status === "Aktiv" ? "Wartung" : "Aktiv";
     const res = await fetch(`/api/locations/${loc.id}`, {
       method: "PATCH",
@@ -110,6 +171,10 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
   };
 
   const handleDelete = async (loc: GeoLocationItem) => {
+    if (!session.authenticated) {
+      setAuthModalOpen(true);
+      return;
+    }
     const res = await fetch(`/api/locations/${loc.id}`, {
       method: "DELETE",
     });
@@ -118,11 +183,16 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
     }
   };
 
+  const handleLogout = async () => {
+    await fetch("/api/auth/session", { method: "DELETE" });
+    setSession({ authenticated: false, email: null, role: "guest" });
+  };
+
   const exportUrl = `/api/locations/export?lat=${centerLat}&lng=${centerLng}&radiusMeters=${radiusMeters}&category=${encodeURIComponent(category)}`;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-      {/* Compact Swiss Header */}
+      {/* Compact Swiss Production Header */}
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 py-2.5 lg:px-6">
         <div className="flex items-center gap-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A]">
@@ -165,6 +235,30 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
             </span>
           </div>
 
+          {session.authenticated ? (
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
+              <span>{t.adminActiveLabel}</span>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                aria-label={t.logoutBtn}
+                className="ml-1 rounded p-0.5 text-emerald-700 hover:bg-emerald-100"
+              >
+                <LogOut className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+            >
+              <Lock className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>{t.adminLoginBtn}</span>
+            </button>
+          )}
+
           <a
             href={exportUrl}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC]"
@@ -206,10 +300,64 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
       </header>
 
       {/* Main Split-Screen Master-Detail Workspace */}
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[410px_1fr]">
+      <main className="grid flex-1 grid-cols-1 lg:grid-cols-[415px_1fr]">
         {/* Left Control & Results Sidebar */}
         <aside className="clean-scroll flex flex-col border-b border-[#E2E8F0] bg-white lg:h-[calc(100vh-57px)] lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="space-y-4 border-b border-[#E2E8F0] p-4">
+            {/* Real Address Search / Live Geocoding */}
+            <div className="relative">
+              <label
+                htmlFor="address-geocode-input"
+                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#64748B]"
+              >
+                {t.addressSearchLabel}
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#94A3B8]" />
+                <input
+                  id="address-geocode-input"
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={t.addressSearchPlaceholder}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-2 pl-8.5 pr-3 text-xs text-[#0F172A] outline-none transition focus:border-[#2563EB] focus:bg-white"
+                />
+                {searchingAddr && (
+                  <RefreshCw className="absolute right-3 top-2.5 h-3.5 w-3.5 animate-spin text-[#2563EB]" />
+                )}
+              </div>
+
+              {suggestions.length > 0 && (
+                <ul
+                  data-testid="geocode-suggestions"
+                  className="absolute left-0 right-0 top-full z-20 mt-1 max-h-52 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-lg"
+                >
+                  {suggestions.map((s, idx) => (
+                    <li key={`${s.label}-${idx}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCenterLat(s.lat);
+                          setCenterLng(s.lng);
+                          setSearchInput(s.label);
+                          setSuggestions([]);
+                        }}
+                        className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left hover:bg-[#F8FAFC]"
+                      >
+                        <div>
+                          <div className="text-xs font-semibold text-[#0F172A]">{s.label}</div>
+                          <div className="text-[11px] text-[#64748B]">{s.subtitle}</div>
+                        </div>
+                        <span className="shrink-0 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[9px] font-medium text-[#2563EB]">
+                          {s.source === "photon-osm" ? "OSM" : "Index"}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
             {/* Quick Frankfurt Center Presets */}
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
@@ -298,15 +446,23 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
               </div>
             </div>
 
-            {/* Add Location Primary CTA */}
-            <div className="flex items-center justify-between gap-2 pt-1">
+            {/* Protected Admin Actions */}
+            <div className="grid grid-cols-[1fr_auto] gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setAddModalOpen(true)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
+                onClick={() => requireAdmin("add")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{t.addBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => requireAdmin("csv")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>{t.csvImportBtn}</span>
               </button>
             </div>
             <p className="text-[11px] leading-snug text-[#64748B]">{t.pickMapHint}</p>
@@ -414,6 +570,19 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
               </ul>
             )}
           </div>
+
+          {/* German Compliance Legal Footer */}
+          <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-[11px] text-[#64748B]">
+            <span>© 2026 devdivo.my.id · Frankfurt eu-central-1</span>
+            <div className="flex items-center gap-3">
+              <Link href="/impressum" className="hover:text-[#0F172A] hover:underline">
+                {t.legalImpressum}
+              </Link>
+              <Link href="/datenschutz" className="hover:text-[#0F172A] hover:underline">
+                {t.legalPrivacy}
+              </Link>
+            </div>
+          </footer>
         </aside>
 
         {/* Right Interactive Frankfurt Map Canvas */}
@@ -434,6 +603,22 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
         </section>
       </main>
 
+      <AdminAuthModal
+        open={authModalOpen}
+        lang={lang}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAction(null);
+        }}
+        onAuthenticated={(newSession) => {
+          setSession(newSession);
+          setAuthModalOpen(false);
+          if (pendingAction === "add") setAddModalOpen(true);
+          if (pendingAction === "csv") setCsvModalOpen(true);
+          setPendingAction(null);
+        }}
+      />
+
       <AddLocationModal
         open={addModalOpen}
         lang={lang}
@@ -446,6 +631,18 @@ export function StandortWorkspace({ initialData }: StandortWorkspaceProps) {
           setCenterLng(created.lng);
           setSelectedId(created.id);
           void runSearch(created.lat, created.lng, radiusMeters, category);
+        }}
+      />
+
+      <CsvImportModal
+        open={csvModalOpen}
+        lang={lang}
+        onClose={() => setCsvModalOpen(false)}
+        onImported={() => {
+          setCsvModalOpen(false);
+          void runSearch(centerLat, centerLng, 15000, "Alle");
+          setRadiusMeters(15000);
+          setCategory("Alle");
         }}
       />
 
