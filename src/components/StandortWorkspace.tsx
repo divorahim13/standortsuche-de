@@ -309,9 +309,9 @@ export function StandortWorkspace({
     <div className="flex min-h-screen flex-col bg-[#EAF1F9] text-[#0F172A]">
       {/* Polished 3-Zone Deep-Navy Glass Top Navigation Bar */}
       <nav className="sticky top-0 z-40 border-b border-[#38BDF8]/20 bg-gradient-to-r from-[#05142C] via-[#0B234A] to-[#061836] text-white shadow-[0_8px_24px_rgba(6,21,48,0.22)]">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 sm:px-5 lg:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4 xl:flex-nowrap xl:px-5">
           {/* Zone 1: Custom Nano Banana 3D Brand Emblem */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -353,7 +353,7 @@ export function StandortWorkspace({
           </div>
 
           {/* Zone 2: Balanced Dual Frosted-Glass Navigation Pill Docks */}
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-1.5 lg:flex">
             <div className="flex items-center gap-0.5 rounded-full border border-white/12 bg-white/[0.06] p-1 backdrop-blur-md">
               <button
                 type="button"
@@ -362,7 +362,7 @@ export function StandortWorkspace({
                   setStatusFilter("Alle");
                   setViewMode("map");
                 }}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                   category === "Alle" && statusFilter === "Alle"
                     ? "bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white shadow-sm shadow-[#2563EB]/40"
                     : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
@@ -377,7 +377,7 @@ export function StandortWorkspace({
                   key={key}
                   type="button"
                   onClick={() => setCategory((prev) => (prev === key ? "Alle" : key))}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     category === key
                       ? "bg-white/18 text-white shadow-xs ring-1 ring-white/25"
                       : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
@@ -393,7 +393,7 @@ export function StandortWorkspace({
               <button
                 type="button"
                 onClick={() => openInspectorOn("sql")}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
               >
                 <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
                 <span>{t.navAnalyses}</span>
@@ -401,7 +401,7 @@ export function StandortWorkspace({
               <button
                 type="button"
                 onClick={() => openInspectorOn("audit")}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
                 <span>{t.navReports}</span>
@@ -409,14 +409,14 @@ export function StandortWorkspace({
               <button
                 type="button"
                 onClick={() => requireAdmin("add")}
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white xl:inline-flex"
+                className="hidden items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white 2xl:inline-flex"
               >
                 <Settings className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                 <span>{t.navSettings}</span>
               </button>
               <Link
                 href="/impressum"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white 2xl:inline-flex"
+                className="hidden items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white 2xl:inline-flex"
               >
                 <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                 <span>{t.navHelp}</span>
@@ -425,12 +425,12 @@ export function StandortWorkspace({
           </div>
 
           {/* Zone 3: Right Frosted Utility & Profile Dock */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <a
               href="https://www.devdivo.my.id"
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[11px] font-medium text-[#93C5FD] transition hover:border-[#38BDF8]/40 hover:bg-white/15 hover:text-white md:inline-flex md:items-center md:gap-1"
+              className="hidden rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium text-[#93C5FD] transition hover:border-[#38BDF8]/40 hover:bg-white/15 hover:text-white xl:inline-flex xl:items-center xl:gap-1"
             >
               <span>devdivo.my.id</span>
               <span className="text-[10px] opacity-75">↗</span>
