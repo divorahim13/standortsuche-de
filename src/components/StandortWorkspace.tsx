@@ -307,16 +307,16 @@ export function StandortWorkspace({
 
   return (
     <div className="flex min-h-screen flex-col bg-[#EAF1F9] text-[#0F172A]">
-      {/* Option B: Unified Deep-Navy Top Navigation Bar (Frees +234px horizontal width for Dominant MVP Map!) */}
-      <nav className="sticky top-0 z-40 border-b border-white/10 bg-[#071A38] text-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4 lg:px-6">
-          {/* Brand + Inline Navigation */}
-          <div className="flex items-center gap-2 sm:gap-4">
+      {/* Polished 3-Zone Deep-Navy Glass Top Navigation Bar */}
+      <nav className="sticky top-0 z-40 border-b border-[#38BDF8]/20 bg-gradient-to-r from-[#05142C] via-[#0B234A] to-[#061836] text-white shadow-[0_8px_24px_rgba(6,21,48,0.22)]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 sm:px-5 lg:px-6">
+          {/* Zone 1: Custom Nano Banana 3D Brand Emblem */}
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label="Open navigation"
-              className="rounded-lg border border-white/15 p-1.5 text-white hover:bg-white/10 lg:hidden"
+              className="rounded-xl border border-white/15 bg-white/5 p-1.5 text-white hover:bg-white/12 lg:hidden"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -329,22 +329,32 @@ export function StandortWorkspace({
                 setViewMode("map");
                 setMapExpanded(false);
               }}
-              className="flex items-center gap-2.5 text-left"
+              className="group flex items-center gap-2.5 text-left"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] shadow-md shadow-[#2563EB]/30">
-                <MapPin className="h-4 w-4 text-white" />
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#38BDF8]/35 bg-[#071A38] shadow-md shadow-[#2563EB]/25 ring-1 ring-white/10">
+                <Image
+                  src="/images/brand-logo-3d.jpg"
+                  alt="StandortSuche.DE"
+                  width={36}
+                  height={36}
+                  className="h-full w-full scale-115 object-cover transition-transform group-hover:scale-125"
+                />
               </span>
               <span>
-                <span className="block text-sm font-bold leading-tight tracking-tight text-white">
-                  StandortSuche.DE
+                <span className="flex items-center gap-1.5 text-sm font-bold leading-tight tracking-tight text-white">
+                  <span>StandortSuche.DE</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" />
                 </span>
-                <span className="hidden text-[10px] text-[#93C5FD] sm:block">
+                <span className="hidden text-[10px] font-medium text-[#93C5FD] sm:block">
                   {t.brandTagline}
                 </span>
               </span>
             </button>
+          </div>
 
-            <div className="hidden items-center gap-0.5 border-l border-white/15 pl-3 lg:flex">
+          {/* Zone 2: Balanced Dual Frosted-Glass Navigation Pill Docks */}
+          <div className="hidden items-center gap-2 lg:flex">
+            <div className="flex items-center gap-0.5 rounded-full border border-white/12 bg-white/[0.06] p-1 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => {
@@ -352,9 +362,9 @@ export function StandortWorkspace({
                   setStatusFilter("Alle");
                   setViewMode("map");
                 }}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                   category === "Alle" && statusFilter === "Alle"
-                    ? "bg-[#1D63DC] text-white shadow-xs"
+                    ? "bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white shadow-sm shadow-[#2563EB]/40"
                     : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
                 }`}
               >
@@ -367,23 +377,23 @@ export function StandortWorkspace({
                   key={key}
                   type="button"
                   onClick={() => setCategory((prev) => (prev === key ? "Alle" : key))}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-medium transition ${
                     category === key
-                      ? "bg-white/18 text-white ring-1 ring-white/25"
+                      ? "bg-white/18 text-white shadow-xs ring-1 ring-white/25"
                       : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
                   <span>{t.categoryNames[key]}</span>
                 </button>
               ))}
+            </div>
 
-              <span className="mx-1 h-4 w-px bg-white/15" />
-
+            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-[#041126]/65 p-1 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => openInspectorOn("sql")}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
               >
                 <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
                 <span>{t.navAnalyses}</span>
@@ -391,7 +401,7 @@ export function StandortWorkspace({
               <button
                 type="button"
                 onClick={() => openInspectorOn("audit")}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
                 <span>{t.navReports}</span>
@@ -399,14 +409,14 @@ export function StandortWorkspace({
               <button
                 type="button"
                 onClick={() => requireAdmin("add")}
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:bg-white/10 hover:text-white xl:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white xl:inline-flex"
               >
                 <Settings className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                 <span>{t.navSettings}</span>
               </button>
               <Link
                 href="/impressum"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium text-[#CBD5E1] hover:bg-white/10 hover:text-white 2xl:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-[#CBD5E1] transition hover:bg-white/10 hover:text-white 2xl:inline-flex"
               >
                 <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                 <span>{t.navHelp}</span>
@@ -414,18 +424,19 @@ export function StandortWorkspace({
             </div>
           </div>
 
-          {/* Right Utility Controls */}
+          {/* Zone 3: Right Frosted Utility & Profile Dock */}
           <div className="flex items-center gap-2">
             <a
               href="https://www.devdivo.my.id"
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-lg border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-medium text-[#93C5FD] hover:bg-white/15 hover:text-white md:inline-block"
+              className="hidden rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[11px] font-medium text-[#93C5FD] transition hover:border-[#38BDF8]/40 hover:bg-white/15 hover:text-white md:inline-flex md:items-center md:gap-1"
             >
-              devdivo.my.id
+              <span>devdivo.my.id</span>
+              <span className="text-[10px] opacity-75">↗</span>
             </a>
 
-            <LanguageSwitcher lang={lang} onChange={setLang} />
+            <LanguageSwitcher lang={lang} onChange={setLang} variant="dark" />
 
             <button
               type="button"

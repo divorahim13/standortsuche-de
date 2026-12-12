@@ -38,15 +38,25 @@ export function usePersistedLang(): [Lang, (next: Lang) => void] {
 interface LanguageSwitcherProps {
   lang: Lang;
   onChange: (next: Lang) => void;
+  variant?: "light" | "dark";
 }
 
 /** Compact three-language segmented switcher (DE / EN / ID). */
-export function LanguageSwitcher({ lang, onChange }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  lang,
+  onChange,
+  variant = "light",
+}: LanguageSwitcherProps) {
+  const isDark = variant === "dark";
   return (
     <div
       role="group"
       aria-label="Language"
-      className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs"
+      className={
+        isDark
+          ? "inline-flex rounded-full border border-white/15 bg-white/8 p-0.5 text-[11px] backdrop-blur"
+          : "inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs"
+      }
     >
       {SUPPORTED_LANGS.map((code) => (
         <button
@@ -54,10 +64,14 @@ export function LanguageSwitcher({ lang, onChange }: LanguageSwitcherProps) {
           type="button"
           onClick={() => onChange(code)}
           aria-pressed={lang === code}
-          className={`rounded-md px-2 py-1 font-medium uppercase transition ${
+          className={`rounded-full px-2.5 py-1 font-semibold uppercase transition ${
             lang === code
-              ? "bg-white text-[#0F172A] shadow-xs"
-              : "text-[#64748B] hover:text-[#0F172A]"
+              ? isDark
+                ? "bg-[#2563EB] text-white shadow-xs"
+                : "bg-white text-[#0F172A] shadow-xs"
+              : isDark
+                ? "text-[#CBD5E1] hover:text-white"
+                : "text-[#64748B] hover:text-[#0F172A]"
           }`}
         >
           {code.toUpperCase()}
