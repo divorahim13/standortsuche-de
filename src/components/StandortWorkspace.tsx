@@ -702,8 +702,8 @@ export function StandortWorkspace({
         <div
           className={`grid grid-cols-1 gap-4 ${
             mapExpanded
-              ? "md:grid-cols-[265px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)]"
-              : "md:grid-cols-[265px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)_320px]"
+              ? "md:grid-cols-[282px_minmax(0,1fr)] xl:grid-cols-[282px_minmax(0,1fr)]"
+              : "md:grid-cols-[282px_minmax(0,1fr)] xl:grid-cols-[282px_minmax(0,1fr)_320px]"
           }`}
         >
           {/* Column 1: Standortsuche + Ihre Standortübersicht Sparklines */}
@@ -760,17 +760,19 @@ export function StandortWorkspace({
                         type="button"
                         onClick={() => setCategory((prev) => (prev === key ? "Alle" : key))}
                         aria-pressed={isActive}
-                        className={`flex flex-col items-center rounded-xl border px-1 py-2 text-center transition ${
+                        className={`flex min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition ${
                           isActive
                             ? activeCls
                             : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white"
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="mt-1 text-[10.5px] font-semibold leading-tight">
+                        <span className="mt-1 w-full text-[9px] font-semibold leading-tight tracking-[-0.02em] sm:text-[9.5px]">
                           {t.categoryNames[key]}
                         </span>
-                        <span className="mt-0.5 text-[9px] opacity-75">({subtitle})</span>
+                        <span className="mt-0.5 w-full truncate text-[8.5px] opacity-75">
+                          ({subtitle})
+                        </span>
                       </button>
                     );
                   })}
@@ -941,13 +943,13 @@ export function StandortWorkspace({
                       key={key}
                       type="button"
                       onClick={() => setCategory(key)}
-                      className="flex flex-col items-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pt-2.5 text-center transition hover:border-[#93C5FD] hover:bg-white"
+                      className="flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-1 pt-2.5 text-center transition hover:border-[#93C5FD] hover:bg-white"
                     >
-                      <Icon className="h-4 w-4 text-[#1D63DC]" />
+                      <Icon className="h-4 w-4 shrink-0 text-[#1D63DC]" />
                       <span className="font-mono-tabular mt-1 text-lg font-extrabold leading-none text-[#0F172A]">
                         {val}
                       </span>
-                      <span className="mt-0.5 text-[10px] font-medium text-[#64748B]">
+                      <span className="mt-0.5 w-full text-[9px] font-medium leading-tight tracking-[-0.02em] text-[#64748B] sm:text-[9.5px]">
                         {key === "Depot"
                           ? t.kpiDepots
                           : key === "Ladepunkt"
@@ -1331,60 +1333,74 @@ export function StandortWorkspace({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setFocusSelectedSeq((n) => n + 1)}
-                    className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-left transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] md:flex-col md:justify-center md:py-2.5 md:text-center xl:flex-row xl:justify-start xl:py-2 xl:text-left"
                   >
-                    <Compass className="h-4 w-4 text-[#1D63DC]" />
-                    <span className="mt-1 text-[9.5px] font-semibold leading-tight text-[#334155]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#1D63DC] shadow-2xs">
+                      <Compass className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 text-[10.5px] font-semibold leading-snug text-[#334155]">
                       {t.quickRouteFullTitle}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => requireAdmin("csv")}
-                    className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-left transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] md:flex-col md:justify-center md:py-2.5 md:text-center xl:flex-row xl:justify-start xl:py-2 xl:text-left"
                   >
-                    <FileSpreadsheet className="h-4 w-4 text-[#1D63DC]" />
-                    <span className="mt-1 text-[9.5px] font-semibold leading-tight text-[#334155]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#1D63DC] shadow-2xs">
+                      <FileSpreadsheet className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 text-[10.5px] font-semibold leading-snug text-[#334155]">
                       {t.quickCsvFullTitle}
                     </span>
                   </button>
                   <a
                     href={exportUrl}
-                    className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-left transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] md:flex-col md:justify-center md:py-2.5 md:text-center xl:flex-row xl:justify-start xl:py-2 xl:text-left"
                   >
-                    <Download className="h-4 w-4 text-[#1D63DC]" />
-                    <span className="mt-1 text-[9.5px] font-semibold leading-tight text-[#334155]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#1D63DC] shadow-2xs">
+                      <Download className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 text-[10.5px] font-semibold leading-snug text-[#334155]">
                       {t.quickGeoJsonFullTitle}
                     </span>
                   </a>
                   <button
                     type="button"
                     onClick={() => openInspectorOn("sql")}
-                    className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF]"
+                    className="flex min-w-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-left transition hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] md:flex-col md:justify-center md:py-2.5 md:text-center xl:flex-row xl:justify-start xl:py-2 xl:text-left"
                   >
-                    <BarChart3 className="h-4 w-4 text-[#10B981]" />
-                    <span className="mt-1 text-[9.5px] font-semibold leading-tight text-[#334155]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#10B981] shadow-2xs">
+                      <BarChart3 className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 text-[10.5px] font-semibold leading-snug text-[#334155]">
                       {t.quickSystemFullTitle}
                     </span>
                   </button>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t border-[#F1F5F9] pt-2.5 text-[10.5px] text-[#64748B]">
                   <span className="whitespace-nowrap">© 2026 devdivo.my.id</span>
-                  <div className="flex flex-wrap items-center gap-2.5 whitespace-nowrap">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap">
                     <a
                       href="mailto:divo732@gmail.com?subject=StandortSuche.DE%20Support"
                       className="font-medium text-[#2563EB] hover:underline"
                     >
                       Support
                     </a>
+                    <span aria-hidden="true" className="text-[#CBD5E1]">
+                      ·
+                    </span>
                     <Link href="/impressum" className="hover:text-[#0F172A] hover:underline">
                       {t.legalImpressum}
                     </Link>
+                    <span aria-hidden="true" className="text-[#CBD5E1]">
+                      ·
+                    </span>
                     <Link href="/datenschutz" className="hover:text-[#0F172A] hover:underline">
                       {t.legalPrivacy}
                     </Link>
