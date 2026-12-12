@@ -1088,37 +1088,60 @@ export function StandortWorkspace({
           {/* Column 3 (hidden when mapExpanded): Netzwerk-Übersicht (with Nano Banana 3D KPI Icons!) + Aktuelle Standorte + Schnellzugriff */}
           {!mapExpanded && (
             <div className="flex flex-col gap-4">
-              {/* Dark Navy Netzwerk-Übersicht Card matching #09234B for seamless 3D Icon blend */}
-              <section className="relative overflow-hidden rounded-2xl bg-[#09234B] p-4 pb-5 text-white shadow-sm">
+              {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Non-Overlapping Luminous Ribbon Wave */}
+              <section className="relative overflow-hidden rounded-2xl bg-[#09234B] p-4 pb-8 text-white shadow-sm">
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 360 54"
+                  viewBox="0 0 360 36"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute bottom-0 left-0 h-11 w-full opacity-85"
+                  className="pointer-events-none absolute bottom-0 left-0 z-0 h-7 w-full"
                 >
+                  <defs>
+                    <linearGradient id="ribbonGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#2563EB" stopOpacity="0.15" />
+                      <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.25" />
+                    </linearGradient>
+                    <linearGradient id="ribbonStrokeA" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
+                      <stop offset="48%" stopColor="#7DD3FC" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.7" />
+                    </linearGradient>
+                    <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+                      <stop offset="45%" stopColor="#38BDF8" stopOpacity="0.85" />
+                      <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
                   <path
-                    d="M0,40 C48,18 92,48 148,30 C206,12 260,44 318,22 C336,15 350,20 360,26 L360,54 L0,54 Z"
-                    fill="rgba(37, 99, 235, 0.24)"
+                    d="M0,26 C42,10 88,30 138,16 C188,4 238,28 292,15 C322,8 344,12 360,18 L360,36 L0,36 Z"
+                    fill="url(#ribbonGradA)"
                   />
                   <path
-                    d="M0,40 C48,18 92,48 148,30 C206,12 260,44 318,22 C336,15 350,20 360,26"
-                    fill="none"
-                    stroke="#38BDF8"
-                    strokeWidth="1.2"
-                    strokeOpacity="0.65"
+                    d="M0,30 C54,20 104,8 164,23 C220,35 280,10 360,21 L360,36 L0,36 Z"
+                    fill="rgba(37, 99, 235, 0.22)"
                   />
                   <path
-                    d="M0,46 C56,34 110,18 176,36 C238,52 292,24 360,34"
+                    d="M0,26 C42,10 88,30 138,16 C188,4 238,28 292,15 C322,8 344,12 360,18"
                     fill="none"
-                    stroke="#2563EB"
-                    strokeWidth="1"
+                    stroke="url(#ribbonStrokeA)"
+                    strokeWidth="1.25"
+                  />
+                  <path
+                    d="M0,30 C54,20 104,8 164,23 C220,35 280,10 360,21"
+                    fill="none"
+                    stroke="#60A5FA"
+                    strokeWidth="0.9"
                     strokeOpacity="0.55"
                   />
+                  <circle cx="38" cy="18" r="4" fill="url(#nodeGlow)" />
+                  <circle cx="132" cy="17" r="4.5" fill="url(#nodeGlow)" />
+                  <circle cx="226" cy="24" r="3.5" fill="url(#nodeGlow)" />
+                  <circle cx="318" cy="12" r="5" fill="url(#nodeGlow)" />
                 </svg>
 
-                <div className="relative flex items-center justify-between gap-2">
+                <div className="relative z-10 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    {/* Solid 3-bar chart title icon matching reference */}
                     <svg
                       viewBox="0 0 20 20"
                       className="h-4 w-4 text-[#60A5FA]"
@@ -1143,15 +1166,15 @@ export function StandortWorkspace({
                   </button>
                 </div>
 
-                <div className="relative mt-3 grid grid-cols-3 divide-x divide-white/10 text-center">
+                <div className="relative z-10 mt-3 grid grid-cols-3 divide-x divide-white/10 text-center">
                   <div className="px-1">
-                    <div className="mx-auto h-11 w-11 overflow-hidden rounded-xl">
+                    <div className="mx-auto h-11 w-11 mix-blend-lighten [mask-image:radial-gradient(circle,black_46%,transparent_76%)]">
                       <Image
                         src="/images/kpi-depot-3d.jpg"
                         alt={t.kpiDepots}
                         width={44}
                         height={44}
-                        className="h-full w-full scale-110 object-cover"
+                        className="h-full w-full scale-115 object-cover"
                       />
                     </div>
                     <p className="font-mono-tabular mt-1 text-2xl font-bold leading-none">
@@ -1163,13 +1186,13 @@ export function StandortWorkspace({
                     </p>
                   </div>
                   <div className="px-1">
-                    <div className="mx-auto h-11 w-11 overflow-hidden rounded-xl">
+                    <div className="mx-auto h-11 w-11 mix-blend-lighten [mask-image:radial-gradient(circle,black_46%,transparent_76%)]">
                       <Image
                         src="/images/kpi-ev-3d.jpg"
                         alt={t.kpiChargers}
                         width={44}
                         height={44}
-                        className="h-full w-full scale-110 object-cover"
+                        className="h-full w-full scale-115 object-cover"
                       />
                     </div>
                     <p className="font-mono-tabular mt-1 text-2xl font-bold leading-none">
@@ -1181,13 +1204,13 @@ export function StandortWorkspace({
                     </p>
                   </div>
                   <div className="px-1">
-                    <div className="mx-auto h-11 w-11 overflow-hidden rounded-xl">
+                    <div className="mx-auto h-11 w-11 mix-blend-lighten [mask-image:radial-gradient(circle,black_46%,transparent_76%)]">
                       <Image
                         src="/images/kpi-center-3d.jpg"
                         alt={t.kpiCenters}
                         width={44}
                         height={44}
-                        className="h-full w-full scale-110 object-cover"
+                        className="h-full w-full scale-115 object-cover"
                       />
                     </div>
                     <p className="font-mono-tabular mt-1 text-2xl font-bold leading-none">
