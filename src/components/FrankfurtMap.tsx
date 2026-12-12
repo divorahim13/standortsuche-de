@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
-import { Car, Layers, LocateFixed, Minus, Navigation, Plus } from "lucide-react";
+import { Car, Layers, LocateFixed, Maximize2, Minimize2, Minus, Navigation, Plus } from "lucide-react";
 import {
   buildRadiusPolygonGeoJson,
   formatDistanceLabel,
@@ -23,6 +23,8 @@ interface FrankfurtMapProps {
   onSelectLocation: (loc: GeoLocationItem) => void;
   onRouteUpdate?: (est: RouteEstimate | null) => void;
   onOpenLayers?: () => void;
+  expanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
 const POSITRON_VECTOR_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -57,6 +59,8 @@ export function FrankfurtMap({
   onSelectLocation,
   onRouteUpdate,
   onOpenLayers,
+  expanded = false,
+  onToggleExpand,
 }: FrankfurtMapProps) {
   const t = DICTIONARY[lang];
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -151,6 +155,13 @@ export function FrankfurtMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const timer = setTimeout(() => map.resize(), 120);
+    return () => clearTimeout(timer);
+  }, [expanded]);
 
   // Sync radius circle + search center marker + smooth flyTo
   useEffect(() => {
@@ -314,23 +325,39 @@ export function FrankfurtMap({
         </div>
       )}
 
-      {/* Top Floating Nav Button + Category Legend Pill */}
+      {/* Top Floating Nav Button + Category Legend Pill + Expand Map */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex items-start justify-between gap-2">
-        <button
-          type="button"
-          aria-label={t.resetViewLabel}
-          onClick={() => {
-            onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
-            mapRef.current?.flyTo({
-              center: [FRANKFURT_CENTER.lng, FRANKFURT_CENTER.lat],
-              zoom: 11.4,
-              duration: 450,
-            });
-          }}
-          className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white/95 text-[#2563EB] shadow-sm backdrop-blur transition hover:bg-white"
-        >
-          <Navigation className="h-4 w-4" />
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={t.resetViewLabel}
+            onClick={() => {
+              onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
+              mapRef.current?.flyTo({
+                center: [FRANKFURT_CENTER.lng, FRANKFURT_CENTER.lat],
+                zoom: 11.4,
+                duration: 450,
+              });
+            }}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white/95 text-[#2563EB] shadow-sm backdrop-blur transition hover:bg-white"
+          >
+            <Navigation className="h-4 w-4" />
+          </button>
+          {onToggleExpand && (
+            <button
+              type="button"
+              aria-label={expanded ? "Restore map size" : "Expand map"}
+              onClick={onToggleExpand}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white/95 text-[#0F172A] shadow-sm backdrop-blur transition hover:bg-white"
+            >
+              {expanded ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+          )}
+        </div>
 
         <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-[#E2E8F0] bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-[#334155] shadow-sm backdrop-blur">
           <span className="inline-flex items-center gap-1.5">

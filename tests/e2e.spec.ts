@@ -11,7 +11,7 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     await expect(page.getByRole("heading", { name: /StandortSuche\.?DE/i }).first()).toBeVisible();
-    await expect(page.getByText("devdivo.my.id")).toBeVisible();
+    await expect(page.getByText("devdivo.my.id").first()).toBeVisible();
     await expect(
       page.getByTestId("locations-list").getByText("Hub Hauptbahnhof Süd"),
     ).toBeVisible();
