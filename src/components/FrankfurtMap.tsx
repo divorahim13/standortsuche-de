@@ -39,6 +39,7 @@ export function FrankfurtMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const centerMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pointMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const prevCenterRef = useRef({ lat: centerLat, lng: centerLng });
   const [mapReady, setMapReady] = useState(false);
   const [webglFallback, setWebglFallback] = useState(false);
 
@@ -143,7 +144,7 @@ export function FrankfurtMap({
         dot.setAttribute("data-testid", "map-center-pin");
         dot.className =
           "h-5 w-5 rounded-full border-2 border-white bg-[#2563EB] shadow-md ring-4 ring-[#2563EB]/25";
-        centerMarkerRef.current = new maplibregl.Marker({ element: dot })
+        centerMarkerRef.current = new maplibregl.Marker({ element: dot, anchor: "center" })
           .setLngLat([centerLng, centerLat])
           .addTo(map);
       } else {
@@ -151,13 +152,21 @@ export function FrankfurtMap({
       }
     }
 
-    map.easeTo({
-      center: [centerLng, centerLat],
-      duration: 450,
-    });
+    const centerChanged =
+      Math.abs(prevCenterRef.current.lat - centerLat) > 1e-6 ||
+      Math.abs(prevCenterRef.current.lng - centerLng) > 1e-6;
+    if (centerChanged) {
+      prevCenterRef.current = { lat: centerLat, lng: centerLng };
+      map.easeTo({
+        center: [centerLng, centerLat],
+        duration: 450,
+      });
+    }
   }, [centerLat, centerLng, radiusMeters, mapReady]);
 
   // Sync filtered location markers
+  // Never put CSS transition/transform classes on the outer Marker root element,
+  // because MapLibre positions markers via inline `style.transform` on zoom & pan.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -173,15 +182,22 @@ export function FrankfurtMap({
       pin.type = "button";
       pin.setAttribute("data-location-pin", "true");
       pin.setAttribute("aria-label", loc.name);
-      pin.className = [
-        "flex items-center justify-center rounded-full border-2 border-white shadow-sm transition-transform cursor-pointer",
-        isSelected ? "h-7 w-7 scale-110 ring-4 ring-[#2563EB]/30" : "h-5 w-5 hover:scale-110",
+      pin.className =
+        "group flex h-8 w-8 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus:outline-none";
+
+      const visual = document.createElement("span");
+      visual.className = [
+        "flex items-center justify-center rounded-full border-2 border-white shadow-sm transition-transform",
+        isSelected
+          ? "h-7 w-7 scale-110 ring-4 ring-[#2563EB]/30"
+          : "h-5 w-5 group-hover:scale-110",
         isMaint ? "bg-[#D97706]" : "bg-[#059669]",
       ].join(" ");
 
       const inner = document.createElement("span");
       inner.className = "h-1.5 w-1.5 rounded-full bg-white";
-      pin.appendChild(inner);
+      visual.appendChild(inner);
+      pin.appendChild(visual);
 
       pin.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -189,7 +205,7 @@ export function FrankfurtMap({
         map.flyTo({ center: [loc.lng, loc.lat], zoom: Math.max(map.getZoom(), 12.6), duration: 450 });
       });
 
-      const marker = new maplibregl.Marker({ element: pin })
+      const marker = new maplibregl.Marker({ element: pin, anchor: "center" })
         .setLngLat([loc.lng, loc.lat])
         .addTo(map);
       pointMarkersRef.current.push(marker);

@@ -47,6 +47,26 @@ test.describe("StandortSuche DE · Production PostGIS Workbench", () => {
     ).toBeVisible();
 
     await page.waitForTimeout(800);
+    // Regression check: zooming in must not drift location markers off their coordinates
+    const newPin = page.locator('[data-location-pin="true"][aria-label="Bornheim City-Depot E2E"]');
+    const transitionProp = await newPin.evaluate((el) => getComputedStyle(el).transitionProperty);
+    expect(transitionProp).not.toContain("transform");
+    const zoomInBtn = page.getByRole("button", { name: /Vergrößern|Zoom in|Perbesar peta/i });
+    await zoomInBtn.click();
+    await page.waitForTimeout(350);
+    await zoomInBtn.click();
+    await page.waitForTimeout(350);
+    const centerBox = await page.getByTestId("map-center-pin").boundingBox();
+    const pinBox = await newPin.boundingBox();
+    expect(centerBox).not.toBeNull();
+    expect(pinBox).not.toBeNull();
+    if (centerBox && pinBox) {
+      const dx = Math.abs(centerBox.x + centerBox.width / 2 - (pinBox.x + pinBox.width / 2));
+      const dy = Math.abs(centerBox.y + centerBox.height / 2 - (pinBox.y + pinBox.height / 2));
+      expect(dx).toBeLessThan(3);
+      expect(dy).toBeLessThan(3);
+    }
+
     await page.screenshot({
       path: "C:/Users/MAS DIVO/.gemini/antigravity/brain/b94612c1-252e-4d5e-b181-aa368d0d4f55/standort_v2_desktop.png",
     });
