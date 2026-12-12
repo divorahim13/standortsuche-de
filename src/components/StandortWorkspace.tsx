@@ -1094,57 +1094,20 @@ export function StandortWorkspace({
           {/* Column 3 (hidden when mapExpanded): spans 2 cols neatly on md tablet, 1 col on xl desktop */}
           {!mapExpanded && (
             <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-1">
-              {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Non-Overlapping Luminous Ribbon Wave */}
-              <section className="relative overflow-hidden rounded-2xl bg-[#09234B] p-4 pb-8 text-white shadow-sm">
-                <svg
+              {/* Dark Navy Netzwerk-Übersicht Card: Seamless 3D Icons + Blender 5.3 Rendered Contour Wave */}
+              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#0A2858] via-[#082047] to-[#061635] p-4 pb-11 text-white shadow-sm md:pb-12 xl:pb-11">
+                <div
                   aria-hidden="true"
-                  viewBox="0 0 360 36"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute bottom-0 left-0 z-0 h-7 w-full"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-10 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_18%,black_100%)] md:h-11 xl:h-10"
                 >
-                  <defs>
-                    <linearGradient id="ribbonGradA" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#2563EB" stopOpacity="0.15" />
-                      <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.25" />
-                    </linearGradient>
-                    <linearGradient id="ribbonStrokeA" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
-                      <stop offset="48%" stopColor="#7DD3FC" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.7" />
-                    </linearGradient>
-                    <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-                      <stop offset="45%" stopColor="#38BDF8" stopOpacity="0.85" />
-                      <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-                  <path
-                    d="M0,26 C42,10 88,30 138,16 C188,4 238,28 292,15 C322,8 344,12 360,18 L360,36 L0,36 Z"
-                    fill="url(#ribbonGradA)"
+                  <Image
+                    src="/images/network-wave-blender.png"
+                    alt=""
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 420px"
+                    className="object-cover object-top mix-blend-screen opacity-95"
                   />
-                  <path
-                    d="M0,30 C54,20 104,8 164,23 C220,35 280,10 360,21 L360,36 L0,36 Z"
-                    fill="rgba(37, 99, 235, 0.22)"
-                  />
-                  <path
-                    d="M0,26 C42,10 88,30 138,16 C188,4 238,28 292,15 C322,8 344,12 360,18"
-                    fill="none"
-                    stroke="url(#ribbonStrokeA)"
-                    strokeWidth="1.25"
-                  />
-                  <path
-                    d="M0,30 C54,20 104,8 164,23 C220,35 280,10 360,21"
-                    fill="none"
-                    stroke="#60A5FA"
-                    strokeWidth="0.9"
-                    strokeOpacity="0.55"
-                  />
-                  <circle cx="38" cy="18" r="4" fill="url(#nodeGlow)" />
-                  <circle cx="132" cy="17" r="4.5" fill="url(#nodeGlow)" />
-                  <circle cx="226" cy="24" r="3.5" fill="url(#nodeGlow)" />
-                  <circle cx="318" cy="12" r="5" fill="url(#nodeGlow)" />
-                </svg>
+                </div>
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
