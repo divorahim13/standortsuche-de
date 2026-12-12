@@ -30,6 +30,28 @@ create policy "Allow public read geo_locations"
   to anon, authenticated
   using (true);
 
+drop policy if exists "Allow demo insert custom geo_locations" on public.geo_locations;
+create policy "Allow demo insert custom geo_locations"
+  on public.geo_locations
+  for insert
+  to anon, authenticated
+  with check (is_seed = false);
+
+drop policy if exists "Allow demo update status geo_locations" on public.geo_locations;
+create policy "Allow demo update status geo_locations"
+  on public.geo_locations
+  for update
+  to anon, authenticated
+  using (id is not null)
+  with check (status in ('Aktiv', 'Wartung'));
+
+drop policy if exists "Allow demo delete custom geo_locations" on public.geo_locations;
+create policy "Allow demo delete custom geo_locations"
+  on public.geo_locations
+  for delete
+  to anon, authenticated
+  using (is_seed = false);
+
 create or replace function public.find_locations_within_radius(
   center_lat double precision,
   center_lng double precision,
