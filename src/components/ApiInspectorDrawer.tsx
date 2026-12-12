@@ -65,7 +65,7 @@ export function ApiInspectorDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close inspector"
+            aria-label={t.closeInspectorLabel}
             className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
           >
             <X className="h-4 w-4" />
@@ -154,7 +154,7 @@ export function ApiInspectorDrawer({
                 </a>
               </div>
               <pre className="clean-scroll max-h-60 overflow-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-[11px] leading-relaxed text-[#334155]">
-                <code>{openApiJson || "Loading OpenAPI 3.1 schema..."}</code>
+                <code>{openApiJson || t.openApiLoading}</code>
               </pre>
             </div>
 
@@ -164,10 +164,9 @@ export function ApiInspectorDrawer({
                 {t.ciHeading}
               </h3>
               <ul className="mt-2.5 space-y-1.5 text-xs text-[#475569]">
-                <li>• Server-enforced HMAC Admin Auth gating CREATE / UPDATE / CSV_IMPORT / DELETE</li>
-                <li>• Live Photon OSM Geocoding & OSRM driving duration estimates</li>
-                <li>• Supabase `eu-central-1` (Frankfurt) PostgreSQL + PostGIS `GiST` index & RLS</li>
-                <li>• Playwright E2E + Vitest + `.gitlab-ci.yml` & multi-stage `Dockerfile`</li>
+                {t.archBullets.map((bullet) => (
+                  <li key={bullet}>• {bullet}</li>
+                ))}
               </ul>
             </div>
           </div>
@@ -178,7 +177,7 @@ export function ApiInspectorDrawer({
                 PostgreSQL · `geo_audit_logs`
               </h3>
               {auditLoading && (
-                <span className="text-[11px] text-[#2563EB]">Laden...</span>
+                <span className="text-[11px] text-[#2563EB]">{t.auditLoadingLabel}</span>
               )}
             </div>
             {auditLogs.length === 0 && !auditLoading ? (
@@ -197,14 +196,14 @@ export function ApiInspectorDrawer({
                         {entry.action}
                       </span>
                       <span className="font-mono-tabular text-[10px] text-[#64748B]">
-                        {new Date(entry.createdAt).toLocaleString("de-DE")}
+                        {new Date(entry.createdAt).toLocaleString(t.auditDateLocale)}
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
                       {entry.locationName}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#64748B]">
-                      Actor: {entry.actor}
+                      {t.auditActorLabel}: {entry.actor}
                     </p>
                   </li>
                 ))}

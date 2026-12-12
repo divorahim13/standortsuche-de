@@ -1,4 +1,4 @@
-export type Lang = "de" | "en";
+export type Lang = "de" | "en" | "id";
 
 export type GeoCategory = "Depot" | "Ladepunkt" | "Kundencenter";
 export type GeoCategoryFilter = "Alle" | GeoCategory;

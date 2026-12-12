@@ -21,7 +21,6 @@ import type {
   GeoCategoryFilter,
   GeocodeSuggestion,
   GeoLocationItem,
-  Lang,
   SpatialSearchResponse,
 } from "@/domain/types";
 import { DICTIONARY } from "@/i18n/dictionaries";
@@ -30,6 +29,7 @@ import { AdminAuthModal } from "./AdminAuthModal";
 import { ApiInspectorDrawer } from "./ApiInspectorDrawer";
 import { CsvImportModal } from "./CsvImportModal";
 import { FrankfurtMap } from "./FrankfurtMap";
+import { LanguageSwitcher, usePersistedLang } from "./LanguageSwitcher";
 
 interface StandortWorkspaceProps {
   initialData: SpatialSearchResponse;
@@ -47,7 +47,7 @@ export function StandortWorkspace({
   initialData,
   initialSession,
 }: StandortWorkspaceProps) {
-  const [lang, setLang] = useState<Lang>("de");
+  const [lang, setLang] = usePersistedLang();
   const t = DICTIONARY[lang];
 
   const [session, setSession] = useState<AdminSessionInfo>(initialSession);
@@ -276,26 +276,7 @@ export function StandortWorkspace({
             <span>{t.apiDrawerBtn}</span>
           </button>
 
-          <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setLang("de")}
-              className={`rounded-md px-2 py-1 font-medium transition ${
-                lang === "de" ? "bg-white text-[#0F172A] shadow-xs" : "text-[#64748B]"
-              }`}
-            >
-              DE
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang("en")}
-              className={`rounded-md px-2 py-1 font-medium transition ${
-                lang === "en" ? "bg-white text-[#0F172A] shadow-xs" : "text-[#64748B]"
-              }`}
-            >
-              EN
-            </button>
-          </div>
+          <LanguageSwitcher lang={lang} onChange={setLang} />
         </div>
       </header>
 
@@ -349,7 +330,7 @@ export function StandortWorkspace({
                           <div className="text-[11px] text-[#64748B]">{s.subtitle}</div>
                         </div>
                         <span className="shrink-0 rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[9px] font-medium text-[#2563EB]">
-                          {s.source === "photon-osm" ? "OSM" : "Index"}
+                          {s.source === "photon-osm" ? t.geocodeSourceOsm : t.geocodeSourceIndex}
                         </span>
                       </button>
                     </li>
@@ -440,7 +421,7 @@ export function StandortWorkspace({
                         : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
                     }`}
                   >
-                    {cat}
+                    {t.categoryNames[cat]}
                   </button>
                 ))}
               </div>
@@ -531,7 +512,7 @@ export function StandortWorkspace({
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pl-5 pt-2">
                         <div className="flex items-center gap-1.5">
                           <span className="rounded bg-[#F8FAFC] px-1.5 py-0.5 text-[10px] font-medium text-[#475569] ring-1 ring-[#E2E8F0]">
-                            {loc.category}
+                            {t.categoryNames[loc.category]}
                           </span>
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -540,7 +521,7 @@ export function StandortWorkspace({
                                 : "bg-amber-50 text-amber-700"
                             }`}
                           >
-                            {loc.status}
+                            {t.statusNames[loc.status]}
                           </span>
                         </div>
 
@@ -588,12 +569,12 @@ export function StandortWorkspace({
         {/* Right Interactive Frankfurt Map Canvas */}
         <section className="relative h-[480px] lg:h-[calc(100vh-57px)]">
           <FrankfurtMap
+            lang={lang}
             centerLat={centerLat}
             centerLng={centerLng}
             radiusMeters={radiusMeters}
             locations={locations}
             selectedId={selectedId}
-            clickGuide={t.clickMapGuide}
             onMapClickCenter={(lat, lng) => {
               setCenterLat(lat);
               setCenterLng(lng);

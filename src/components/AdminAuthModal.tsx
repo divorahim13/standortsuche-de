@@ -37,14 +37,14 @@ export function AdminAuthModal({
       });
       const data = (await res.json()) as AdminSessionInfo & { message?: string };
       if (!res.ok || !data.authenticated) {
-        setErrorMsg(data.message ?? "Anmeldung fehlgeschlagen.");
+        setErrorMsg(data.message ?? t.authFailedError);
         setLoading(false);
         return;
       }
       setLoading(false);
       onAuthenticated(data);
     } catch {
-      setErrorMsg("Netzwerkfehler.");
+      setErrorMsg(t.networkError);
       setLoading(false);
     }
   };
@@ -92,7 +92,7 @@ export function AdminAuthModal({
           <div className="relative flex items-center py-1">
             <div className="flex-grow border-t border-[#E2E8F0]" />
             <span className="mx-3 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-              oder manuell
+              {t.orManualLabel}
             </span>
             <div className="flex-grow border-t border-[#E2E8F0]" />
           </div>
@@ -106,7 +106,7 @@ export function AdminAuthModal({
           >
             <div>
               <label htmlFor="admin-email" className="mb-1 block text-xs font-medium text-[#334155]">
-                E-Mail
+                {t.emailLabel}
               </label>
               <input
                 id="admin-email"
@@ -119,7 +119,7 @@ export function AdminAuthModal({
             </div>
             <div>
               <label htmlFor="admin-pass" className="mb-1 block text-xs font-medium text-[#334155]">
-                Passwort
+                {t.passwordLabel}
               </label>
               <input
                 id="admin-pass"
@@ -151,7 +151,7 @@ export function AdminAuthModal({
                 disabled={loading}
                 className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
               >
-                Login
+                {t.loginSubmitBtn}
               </button>
             </div>
           </form>

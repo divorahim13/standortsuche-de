@@ -62,14 +62,14 @@ export function CsvImportModal({
       });
       const json = (await res.json()) as { importedCount?: number; message?: string; error?: string };
       if (!res.ok || !json.importedCount) {
-        setServerError(json.message ?? json.error ?? "Import fehlgeschlagen.");
+        setServerError(json.message ?? json.error ?? t.csvImportFailed);
         setSubmitting(false);
         return;
       }
       setSubmitting(false);
       onImported(json.importedCount);
     } catch {
-      setServerError("Netzwerkfehler beim Batch-Import.");
+      setServerError(t.csvNetworkError);
       setSubmitting(false);
     }
   };
@@ -88,7 +88,7 @@ export function CsvImportModal({
               <FileSpreadsheet className="h-4 w-4" />
             </span>
             <h2 className="text-sm font-semibold text-[#0F172A]">
-              CSV Batch-Import → Supabase PostGIS
+              {t.csvModalTitle}
             </h2>
           </div>
           <button
@@ -105,7 +105,7 @@ export function CsvImportModal({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9]">
               <Upload className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span>.CSV Datei wählen</span>
+              <span>{t.csvChooseFile}</span>
               <input type="file" accept=".csv,text/csv" onChange={handleFileChange} className="hidden" />
             </label>
 
@@ -115,13 +115,13 @@ export function CsvImportModal({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Vorlage laden</span>
+              <span>{t.csvLoadTemplate}</span>
             </button>
           </div>
 
           <div>
             <label htmlFor="csv-editor" className="mb-1 block text-xs font-medium text-[#334155]">
-              CSV-Inhalt (`name;category;city;address;status;notes;lat;lng`)
+              {t.csvContentLabel}
             </label>
             <textarea
               id="csv-editor"
@@ -134,8 +134,10 @@ export function CsvImportModal({
 
           <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
             <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A]">
-              <span>Vorschau & Zod-Prüfung</span>
-              <span className="text-[#059669]">{parsed.rows.length} gültige Zeilen</span>
+              <span>{t.csvPreviewTitle}</span>
+              <span className="text-[#059669]">
+                {parsed.rows.length} {t.csvValidRowsSuffix}
+              </span>
             </div>
             {parsed.errors.length > 0 && (
               <p className="mt-1 text-[11px] text-amber-700">{parsed.errors[0]}</p>
@@ -176,7 +178,9 @@ export function CsvImportModal({
               onClick={() => void handleImport()}
               className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
             >
-              {submitting ? "Importiere..." : `${parsed.rows.length} Standorte importieren`}
+              {submitting
+                ? t.csvImportingBtn
+                : `${parsed.rows.length} ${t.csvImportSubmitSuffix}`}
             </button>
           </div>
         </div>

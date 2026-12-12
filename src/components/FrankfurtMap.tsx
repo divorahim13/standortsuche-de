@@ -8,15 +8,16 @@ import {
   formatDistanceLabel,
   FRANKFURT_CENTER,
 } from "@/domain/geoMath";
-import type { GeoLocationItem, RouteEstimate } from "@/domain/types";
+import type { GeoLocationItem, Lang, RouteEstimate } from "@/domain/types";
+import { DICTIONARY } from "@/i18n/dictionaries";
 
 interface FrankfurtMapProps {
+  lang: Lang;
   centerLat: number;
   centerLng: number;
   radiusMeters: number;
   locations: GeoLocationItem[];
   selectedId: string | null;
-  clickGuide: string;
   onMapClickCenter: (lat: number, lng: number) => void;
   onSelectLocation: (loc: GeoLocationItem) => void;
 }
@@ -24,15 +25,16 @@ interface FrankfurtMapProps {
 const POSITRON_VECTOR_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 export function FrankfurtMap({
+  lang,
   centerLat,
   centerLng,
   radiusMeters,
   locations,
   selectedId,
-  clickGuide,
   onMapClickCenter,
   onSelectLocation,
 }: FrankfurtMapProps) {
+  const t = DICTIONARY[lang];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const centerMarkerRef = useRef<maplibregl.Marker | null>(null);
@@ -242,7 +244,7 @@ export function FrankfurtMap({
         >
           <div className="rounded-xl border border-[#CBD5E1] bg-white/95 px-4 py-3 text-center shadow-sm">
             <p className="text-xs font-semibold text-[#0F172A]">
-              Rhein-Main Spatial Canvas (Click to reposition)
+              {t.mapFallbackTitle}
             </p>
             <p className="font-mono-tabular mt-1 text-[11px] text-[#64748B]">
               {centerLat.toFixed(4)}° N · {centerLng.toFixed(4)}° E · r ={" "}
@@ -266,7 +268,7 @@ export function FrankfurtMap({
         </div>
 
         <div className="hidden rounded-lg border border-[#E2E8F0] bg-white/95 px-3 py-2 text-xs text-[#475569] shadow-sm backdrop-blur xl:block">
-          {clickGuide}
+          {t.clickMapGuide}
         </div>
       </div>
 
@@ -279,7 +281,7 @@ export function FrankfurtMap({
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="inline-flex items-center rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2563EB]">
-                {selectedLoc.category}
+                {t.categoryNames[selectedLoc.category]}
               </span>
               <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">
                 {selectedLoc.name}
@@ -294,10 +296,10 @@ export function FrankfurtMap({
             <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#334155] ring-1 ring-[#E2E8F0]">
               <Car className="h-3 w-3 text-[#2563EB]" />
               <span className="font-mono-tabular">
-                ~{routeEst.durationMinutes} min · {formatDistanceLabel(routeEst.distanceMeters)}
+                ~{routeEst.durationMinutes} {t.routeMinSuffix} · {formatDistanceLabel(routeEst.distanceMeters)}
               </span>
               <span className="text-[10px] text-[#64748B]">
-                ({routeEst.source === "osrm-driving" ? "OSRM" : "Route"})
+                ({routeEst.source === "osrm-driving" ? t.routeSourceOsrm : t.routeSourceEstimated})
               </span>
             </div>
           )}
@@ -314,7 +316,7 @@ export function FrankfurtMap({
         <div className="flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm">
           <button
             type="button"
-            aria-label="Zoom in"
+            aria-label={t.zoomInLabel}
             onClick={() => mapRef.current?.zoomIn({ duration: 250 })}
             className="flex h-8 w-8 items-center justify-center border-b border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]"
           >
@@ -322,7 +324,7 @@ export function FrankfurtMap({
           </button>
           <button
             type="button"
-            aria-label="Zoom out"
+            aria-label={t.zoomOutLabel}
             onClick={() => mapRef.current?.zoomOut({ duration: 250 })}
             className="flex h-8 w-8 items-center justify-center border-b border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]"
           >
@@ -330,7 +332,7 @@ export function FrankfurtMap({
           </button>
           <button
             type="button"
-            aria-label="Reset Frankfurt view"
+            aria-label={t.resetViewLabel}
             onClick={() => {
               onMapClickCenter(FRANKFURT_CENTER.lat, FRANKFURT_CENTER.lng);
               mapRef.current?.flyTo({
@@ -348,15 +350,15 @@ export function FrankfurtMap({
         <div className="flex items-center gap-3 rounded-lg border border-[#E2E8F0] bg-white/95 px-3 py-1.5 text-[11px] text-[#475569] shadow-sm backdrop-blur">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
-            Zentrum
+            {t.legendCenter}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#059669]" />
-            Aktiv
+            {t.legendActive}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-            Wartung
+            {t.legendMaint}
           </span>
         </div>
       </div>

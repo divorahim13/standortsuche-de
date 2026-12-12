@@ -65,7 +65,7 @@ export function AddLocationModal({
       });
       const json = (await res.json()) as { item?: GeoLocationItem; error?: string };
       if (!res.ok || !json.item) {
-        setErrorMsg(json.error ?? "Speichern fehlgeschlagen");
+        setErrorMsg(json.error ?? t.saveErrorFallback);
         setSubmitting(false);
         return;
       }
@@ -75,7 +75,7 @@ export function AddLocationModal({
       setSubmitting(false);
       onCreated(json.item);
     } catch {
-      setErrorMsg("Netzwerkfehler beim Speichern.");
+      setErrorMsg(t.networkSaveError);
       setSubmitting(false);
     }
   };
@@ -118,7 +118,7 @@ export function AddLocationModal({
               minLength={2}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="z. B. Bornheim City-Depot"
+              placeholder={t.namePlaceholder}
               className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
             />
           </div>
@@ -134,9 +134,9 @@ export function AddLocationModal({
                 onChange={(e) => setCategory(e.target.value as GeoCategory)}
                 className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
               >
-                <option value="Depot">Depot</option>
-                <option value="Ladepunkt">Ladepunkt</option>
-                <option value="Kundencenter">Kundencenter</option>
+                <option value="Depot">{t.categoryNames.Depot}</option>
+                <option value="Ladepunkt">{t.categoryNames.Ladepunkt}</option>
+                <option value="Kundencenter">{t.categoryNames.Kundencenter}</option>
               </select>
             </div>
             <div>
@@ -163,7 +163,7 @@ export function AddLocationModal({
               minLength={3}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Berger Straße 140, 60385 Frankfurt"
+              placeholder={t.addressPlaceholder}
               className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
             />
           </div>
@@ -200,7 +200,7 @@ export function AddLocationModal({
               id="loc-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="z. B. 4 Schnelllader · 06:00–22:00"
+              placeholder={t.notesPlaceholder}
               className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
             />
           </div>
@@ -224,7 +224,7 @@ export function AddLocationModal({
               disabled={submitting}
               className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50"
             >
-              {submitting ? "..." : t.saveBtn}
+              {submitting ? t.savingBtn : t.saveBtn}
             </button>
           </div>
         </form>
