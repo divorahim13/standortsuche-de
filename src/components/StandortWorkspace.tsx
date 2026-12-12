@@ -39,7 +39,6 @@ import type {
   GeocodeSuggestion,
   GeoLocationItem,
   GeoStatus,
-  RouteEstimate,
   SpatialSearchResponse,
 } from "@/domain/types";
 import { DICTIONARY } from "@/i18n/dictionaries";
@@ -134,7 +133,6 @@ export function StandortWorkspace({
     initialData.locations[0]?.id ?? null,
   );
   const [focusSelectedSeq, setFocusSelectedSeq] = useState(0);
-  const [selectedRouteEst, setSelectedRouteEst] = useState<RouteEstimate | null>(null);
   const [loading, setLoading] = useState(false);
 
   const [searchInput, setSearchInput] = useState("");
@@ -196,16 +194,29 @@ export function StandortWorkspace({
 
   const kpiCounts = useMemo(() => {
     let depots = 0;
+    let depotsActive = 0;
     let chargers = 0;
+    let chargersActive = 0;
     let centers = 0;
+    let centersActive = 0;
     let maint = 0;
     for (const loc of locations) {
-      if (loc.category === "Depot") depots += 1;
-      else if (loc.category === "Ladepunkt") chargers += 1;
-      else if (loc.category === "Kundencenter") centers += 1;
+      if (loc.category === "Depot") {
+        depots += 1;
+        if (loc.status === "Aktiv") depotsActive += 1;
+      } else if (loc.category === "Ladepunkt") {
+        chargers += 1;
+        if (loc.status === "Aktiv") chargersActive += 1;
+      } else if (loc.category === "Kundencenter") {
+        centers += 1;
+        if (loc.status === "Aktiv") centersActive += 1;
+      }
       if (loc.status === "Wartung") maint += 1;
     }
-    return { depots, chargers, centers, maint };
+    const depotPct = depots > 0 ? Math.round((depotsActive / depots) * 100) : 100;
+    const chargerPct = chargers > 0 ? Math.round((chargersActive / chargers) * 100) : 100;
+    const centerPct = centers > 0 ? Math.round((centersActive / centers) * 100) : 100;
+    return { depots, chargers, centers, maint, depotPct, chargerPct, centerPct };
   }, [locations]);
 
   const activeDistrict = useMemo(() => {
@@ -952,7 +963,6 @@ export function StandortWorkspace({
                       setCenterLng(lng);
                     }}
                     onSelectLocation={(loc) => setSelectedId(loc.id)}
-                    onRouteUpdate={setSelectedRouteEst}
                     onOpenLayers={() => openInspectorOn("sql")}
                   />
                 </div>
@@ -1006,15 +1016,37 @@ export function StandortWorkspace({
 
             {/* Column 3: Dark Navy Netzwerk-Übersicht + White Aktuelle Standorte */}
             <section className="flex flex-col gap-4">
-              {/* Dark Navy Netzwerk-Übersicht Card (Live Supabase counts!) */}
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A2247] via-[#0F2F63] to-[#081A36] p-4 text-white shadow-sm">
-                <div
+              {/* Dark Navy Netzwerk-Übersicht Card (Exact reference icons + glowing wave + live Supabase counts) */}
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#061835] via-[#0B2854] to-[#071D3E] p-4 pb-5 text-white shadow-sm">
+                <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-10 -right-10 h-36 w-36 rounded-full bg-[#3B82F6]/20 blur-2xl"
-                />
+                  viewBox="0 0 360 54"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute bottom-0 left-0 h-11 w-full opacity-80"
+                >
+                  <path
+                    d="M0,40 C48,18 92,48 148,30 C206,12 260,44 318,22 C336,15 350,20 360,26 L360,54 L0,54 Z"
+                    fill="rgba(37, 99, 235, 0.22)"
+                  />
+                  <path
+                    d="M0,40 C48,18 92,48 148,30 C206,12 260,44 318,22 C336,15 350,20 360,26"
+                    fill="none"
+                    stroke="#38BDF8"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.6"
+                  />
+                  <path
+                    d="M0,46 C56,34 110,18 176,36 C238,52 292,24 360,34"
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="1"
+                    strokeOpacity="0.5"
+                  />
+                </svg>
+
                 <div className="relative flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <BarChart3 className="h-4 w-4 text-[#60A5FA]" />
+                    <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
                     <h2 className="text-xs font-bold tracking-tight text-white">
                       {t.networkOverviewTitle}
                     </h2>
@@ -1022,42 +1054,63 @@ export function StandortWorkspace({
                   <button
                     type="button"
                     onClick={() => openInspectorOn("sql")}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#93C5FD] hover:text-white"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#60A5FA] hover:text-white"
                   >
                     <span>{t.detailsBtn}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
 
-                <div className="relative mt-3.5 grid grid-cols-3 divide-x divide-white/12 text-center">
+                <div className="relative mt-4 grid grid-cols-3 divide-x divide-white/10 text-center">
                   <div className="px-1">
-                    <Truck className="mx-auto h-4 w-4 text-[#60A5FA]" />
-                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="mx-auto h-6 w-6 text-[#3B82F6]"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2h2.7a2 2 0 0 1 1.66.89l1.4 2.1A2 2 0 0 1 22 11.1V17a2 2 0 0 1-2 2h-.2a2.8 2.8 0 0 1-5.6 0H9.8a2.8 2.8 0 0 1-5.6 0H4a2 2 0 0 1-2-2V5Zm13 4v3h4v-.8l-1.2-1.8a.5.5 0 0 0-.42-.22H16Zm-9 9.5a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm10 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z" />
+                    </svg>
+                    <p className="font-mono-tabular mt-1.5 text-2xl font-bold leading-none">
                       {kpiCounts.depots}
                     </p>
                     <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiDepots}</p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
-                      PostGIS live
+                    <p className="mt-1 text-[10px] font-semibold text-[#34D399]">
+                      {kpiCounts.depotPct}% ↗
                     </p>
                   </div>
                   <div className="px-1">
-                    <Zap className="mx-auto h-4 w-4 text-[#34D399]" />
-                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="mx-auto h-6 w-6 text-[#22C55E]"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M13.2 2 4 14h6.8L9.6 22 20 9.6h-6.8L13.2 2Z" />
+                    </svg>
+                    <p className="font-mono-tabular mt-1.5 text-2xl font-bold leading-none">
                       {kpiCounts.chargers}
                     </p>
                     <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiChargers}</p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
-                      {selectedRouteEst ? `~${selectedRouteEst.durationMinutes}m` : "OSRM"}
+                    <p className="mt-1 text-[10px] font-semibold text-[#F59E0B]">
+                      {kpiCounts.chargerPct}% ↗
                     </p>
                   </div>
                   <div className="px-1">
-                    <Building2 className="mx-auto h-4 w-4 text-[#93C5FD]" />
-                    <p className="font-mono-tabular mt-1.5 text-xl font-bold leading-none">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="mx-auto h-6 w-6 text-[#3B82F6]"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16H4Zm11 0V9h3a2 2 0 0 1 2 2v10h-5ZM7 7v2h2V7H7Zm0 4v2h2v-2H7Zm0 4v2h2v-2H7Zm4-8v2h2V7h-2Zm0 4v2h2v-2h-2Zm0 4v2h2v-2h-2Z" />
+                    </svg>
+                    <p className="font-mono-tabular mt-1.5 text-2xl font-bold leading-none">
                       {kpiCounts.centers}
                     </p>
                     <p className="mt-1 text-[10px] text-[#CBD5E1]">{t.kpiCenters}</p>
-                    <p className="mt-0.5 text-[10px] font-semibold text-[#34D399]">
-                      eu-central-1
+                    <p className="mt-1 text-[10px] font-semibold text-[#34D399]">
+                      {kpiCounts.centerPct}% ↗
                     </p>
                   </div>
                 </div>
@@ -1252,46 +1305,41 @@ export function StandortWorkspace({
               </div>
             </section>
 
-            {/* Bottom Col 2: E-MOBILITY INFRASTRUKTUR Dark Navy EV Banner Card */}
-            <section className="relative flex min-h-[152px] items-center overflow-hidden rounded-2xl bg-[#091D3A] text-white shadow-sm">
+            {/* Bottom Col 2: E-MOBILITY INFRASTRUKTUR Bright Daylight EV Banner Card */}
+            <section className="relative flex min-h-[156px] items-center overflow-hidden rounded-2xl bg-[#071A38] text-white shadow-sm">
               <Image
                 src="/images/ev-charging-banner.jpg"
                 alt={t.evBannerTitle}
                 fill
                 sizes="(max-width: 1280px) 100vw, 600px"
-                className="object-cover object-right"
+                className="object-cover object-[85%_72%]"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#071832] via-[#0B2347]/92 to-transparent"
+                className="absolute inset-0 bg-gradient-to-r from-[#061835] via-[#0A254E]/92 via-45% to-transparent"
               />
-              <div className="relative z-10 max-w-sm p-5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#93C5FD]">
+              <div className="relative z-10 max-w-[60%] p-5">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#93C5FD]">
                   {t.evBannerEyebrow}
                 </span>
                 <h2 className="mt-1 text-base font-extrabold leading-snug text-white sm:text-lg">
                   {t.evBannerTitle}
                 </h2>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#CBD5E1]">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#E2E8F0]">
                   {t.evBannerDesc}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCategory("Ladepunkt");
-                      setFocusSelectedSeq((n) => n + 1);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#0F172A] shadow-sm transition hover:bg-[#EFF6FF]"
-                  >
-                    <span>{t.learnMoreBtn}</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-                  <span className="font-mono-tabular hidden text-[10px] text-[#93C5FD] sm:inline">
-                    {executedSql.slice(0, 42)}...
-                  </span>
-                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory("Ladepunkt");
+                  setFocusSelectedSeq((n) => n + 1);
+                }}
+                className="absolute bottom-3.5 right-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[11px] font-bold text-[#0F172A] shadow-md transition hover:bg-[#EFF6FF]"
+              >
+                <span>{t.learnMoreBtn}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </section>
 
             {/* Bottom Col 3: Schnellzugriff 4-Tile Strip */}
